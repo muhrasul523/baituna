@@ -238,20 +238,38 @@ export interface NotificationTemplates {
   adminQuotaTemplate: string;
 }
 
+export type WaProviderId = 'wapisender' | 'fonnte' | 'rechat';
+
+export interface WaGroupInfo {
+  id: string;
+  name: string;
+  membersCount?: number;
+  source?: 'gateway_api' | 'webhook_history';
+}
+
 export interface IntegrationConfig {
   gasWebAppUrl: string;
   driveRootFolderId: string;
   driveVaultFolderId: string;
-  // Dual Provider WA (Modul 02: Wapisender Default + ReChat/MiPOS)
-  waProvider: 'wapisender' | 'rechat' | 'fonnte' | 'custom';
+  // 3 Provider WA Gateway (Wapisender, Fonnte, MiPOS/ReChat — disimpan terpisah tanpa saling menimpa)
+  waProvider: WaProviderId;
+  // 1) Wapisender (https://wapisender.id/api-docs)
   wapisenderBaseUrl: string;
   wapisenderDeviceKey: string;
   wapisenderApiKey: string;
-  rechatEndpointUrl: string;
-  rechatDeviceId: string;
-  rechatApiKey: string;
   waSimulateTyping: boolean;
   waPriorityAdmin: boolean;
+  // 2) Fonnte (https://docs.fonnte.com/)
+  fonnteBaseUrl: string;
+  fonnteToken: string;
+  fonnteCountryCode: string;
+  fonnteTyping: boolean;
+  fonnteDelay: string;
+  // 3) MiPOS / ReChat (https://www.rechat.id/account/api)
+  rechatEndpointUrl: string;
+  rechatGroupsEndpointUrl: string;
+  rechatDeviceId: string;
+  rechatApiKey: string;
   // Grup WA & Tujuan Notifikasi (Modul 08: terpusat di Pengaturan)
   familyGroupId: string;
   familyGroupName: string;

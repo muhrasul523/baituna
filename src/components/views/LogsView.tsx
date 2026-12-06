@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { renderNotificationTemplate } from '../../services/api';
 import type { HouseholdDataset, NotificationLogEntry, SessionState } from '../../types';
+import { LoadingIndicator } from '../LoadingIndicator';
 
 interface LogsViewProps {
   dataset: HouseholdDataset;
@@ -48,6 +49,7 @@ export const LogsView: React.FC<LogsViewProps> = ({
   const [testChannel, setTestChannel] =
     useState<NotificationLogEntry['channel']>('WA_GRUP_KELUARGA');
   const [sending, setSending] = useState(false);
+  const [sendingQuota, setSendingQuota] = useState(false);
 
   if (session.role !== 'ADMIN') {
     return (
@@ -139,11 +141,25 @@ export const LogsView: React.FC<LogsViewProps> = ({
         </div>
         <button
           type="button"
-          onClick={() => void onSendAdminQuotaReportNow()}
+          disabled={sendingQuota}
+          onClick={async () => {
+            setSendingQuota(true);
+            try {
+              await onSendAdminQuotaReportNow();
+            } finally {
+              setSendingQuota(false);
+            }
+          }}
           className="rk-btn-primary px-4 py-2.5 text-xs font-semibold inline-flex items-center gap-2 min-h-[44px] whitespace-nowrap shrink-0"
         >
-          <BellRing className="w-4 h-4" />
-          <span>Kirim Laporan Kuota ke Grup Admin</span>
+          {sendingQuota ? (
+            <LoadingIndicator variant="spinner" size="xs" color="#FFFFFF" />
+          ) : (
+            <BellRing className="w-4 h-4" />
+          )}
+          <span>
+            {sendingQuota ? 'Mengirim Laporan...' : 'Kirim Laporan Kuota ke Grup Admin'}
+          </span>
         </button>
       </div>
 
@@ -275,10 +291,21 @@ export const LogsView: React.FC<LogsViewProps> = ({
               onClick={() => void handleRunTest(false)}
               className="rk-btn-primary px-4 py-2.5 text-xs font-semibold inline-flex items-center gap-2 min-h-[44px]"
             >
-              <Send className="w-4 h-4" />
+              {sending ? (
+                <LoadingIndicator variant="dots" size="xs" color="#FFFFFF" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
               <span>{sending ? 'Mengirim...' : 'Kirim Uji Nyata Sekarang'}</span>
             </button>
           </div>
+          {sending && (
+            <LoadingIndicator
+              variant="bar"
+              size="sm"
+              label="Mengirim pesan uji melalui gateway aktif..."
+            />
+          )}
         </div>
 
         {/* 3 Jejak Diagnostik Webhook Terpisah (Modul 09) */}

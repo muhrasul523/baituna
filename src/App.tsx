@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { BrandLogo } from './components/BrandLogo';
+import { SyncStatusChip, TopProgressBar } from './components/LoadingIndicator';
 import { LoginScreen } from './components/LoginScreen';
 import { NotificationCenterModal } from './components/NotificationCenterModal';
 import { OfflineBanner } from './components/PWAInstallButton';
@@ -69,6 +70,7 @@ import type {
   FinanceTransaction,
   HouseholdDataset,
   InAppNotification,
+  IntegrationConfig,
   NotificationLogEntry,
   PantryStock,
   PlanStatus,
@@ -80,6 +82,7 @@ import type {
   ThemeId,
   UserAccount,
   UserRole,
+  WaGroupInfo,
   WeeklyMenu,
 } from './types';
 import { formatRupiah } from './utils/format';
@@ -1407,6 +1410,47 @@ export default function App() {
     }
   };
 
+  const handleFetchWaGroups = async (integrations: IntegrationConfig): Promise<{
+    ok: boolean;
+    groups: WaGroupInfo[];
+    message: string;
+    warning?: string;
+  }> => {
+    if (!session || session.role !== 'ADMIN') {
+      return { ok: false, groups: [], message: 'Akses khusus Admin.' };
+    }
+    const targetGasUrl = (integrations.gasWebAppUrl || getSavedGasUrl()).trim();
+    if (!targetGasUrl) {
+      return {
+        ok: false,
+        groups: [],
+        message: 'URL Google Apps Script belum terhubung. Simpan URL Web App terlebih dahulu.',
+      };
+    }
+    const res = await callGasApi<{
+      ok: boolean;
+      groups: WaGroupInfo[];
+      message: string;
+      warning?: string;
+    }>('fetchWaGroups', { integrations }, session.token, targetGasUrl);
+
+    if (res?.status === 'success' && res.data) {
+      showToast(res.data.message || 'Daftar grup WA berhasil dimuat.');
+      return {
+        ok: true,
+        groups: Array.isArray(res.data.groups) ? res.data.groups : [],
+        message: res.data.message || 'Daftar grup WA berhasil dimuat.',
+        warning: res.data.warning,
+      };
+    }
+
+    const errMsg =
+      res?.message ||
+      'Gagal memuat daftar grup WA. Pastikan Code.gs v2.2 sudah di-deploy (New version) dan kredensial WA Gateway sudah terisi.';
+    showToast(errMsg, 'error');
+    return { ok: false, groups: [], message: errMsg };
+  };
+
   const handleTestReminderNow = async () => {
     if (!session || session.role !== 'ADMIN') return;
     if (!getSavedGasUrl()) {
@@ -1788,6 +1832,8 @@ export default function App() {
 
   return (
     <div className="min-h-dvh flex bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <TopProgressBar active={syncing} />
+      <SyncStatusChip active={syncing} />
       {/* FIXED LEFT SIDEBAR (DESKTOP lg+) */}
       <aside
         className="rk-sidebar hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 z-30 border-r border-[var(--border-subtle)]"
@@ -1977,6 +2023,7 @@ export default function App() {
                   onSaveCategories={handleSaveAdminCategories}
                   onTestBackendConnection={handleTestBackendConnection}
                   onTestReminderNow={handleTestReminderNow}
+                  onFetchWaGroups={handleFetchWaGroups}
                 />
               )}
             </motion.div>

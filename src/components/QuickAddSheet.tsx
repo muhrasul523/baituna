@@ -8,6 +8,7 @@ import type {
   SessionState,
 } from '../types';
 import { formatRibuanInput, parseRibuanInput } from '../utils/format';
+import { LoadingIndicator } from './LoadingIndicator';
 
 export type QuickAddMode = 'KEUANGAN' | 'BELANJA' | 'RENCANA' | 'AGENDA';
 
@@ -219,6 +220,14 @@ export const QuickAddSheet: React.FC<QuickAddSheetProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {submitting && (
+              <LoadingIndicator
+                variant="bar"
+                size="sm"
+                label="Menyimpan ke Google Sheets & memproses notifikasi..."
+              />
+            )}
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl bg-[var(--bg-surface-2)] border border-[var(--border-subtle)]">
               {(
@@ -657,9 +666,10 @@ export const QuickAddSheet: React.FC<QuickAddSheetProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="rk-btn-primary w-full py-3 px-4 text-sm font-semibold min-h-[48px] disabled:opacity-60"
+                className="rk-btn-primary w-full py-3 px-4 text-sm font-semibold min-h-[48px] inline-flex items-center justify-center gap-2 disabled:opacity-75"
               >
-                {submitting ? 'Menyimpan...' : 'Simpan Data'}
+                {submitting && <LoadingIndicator variant="spinner" size="xs" color="#FFFFFF" />}
+                <span>{submitting ? 'Menyimpan...' : 'Simpan Data'}</span>
               </button>
             </form>
           </motion.div>

@@ -4,6 +4,7 @@ import { BellRing, Check, LogOut, Moon, RefreshCw, Shield, Sun, X } from 'lucide
 import { THEME_OPTIONS } from '../data/defaults';
 import type { PhoneNotifPermission } from '../services/notifications';
 import type { ColorMode, SessionState, ThemeId } from '../types';
+import { LoadingIndicator } from './LoadingIndicator';
 import { PWAInstallButton } from './PWAInstallButton';
 import { RoleAvatar } from './RoleAvatar';
 
@@ -235,7 +236,11 @@ export const ThemeProfileModal: React.FC<ThemeProfileModalProps> = ({
                   disabled={syncing}
                   className="rk-btn-secondary w-full py-2.5 px-4 text-sm font-medium flex items-center justify-center gap-2 min-h-[44px]"
                 >
-                  <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
+                  {syncing ? (
+                    <LoadingIndicator variant="infinity" size="sm" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4" />
+                  )}
                   <span>{syncing ? 'Menyinkronkan Google Sheets...' : 'Sinkronkan Data Sekarang'}</span>
                 </button>
               )}

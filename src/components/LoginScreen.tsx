@@ -12,6 +12,7 @@ import {
 import { FACELESS_ILLUSTRATION_URL } from '../data/defaults';
 import type { ColorMode, ThemeId, UserAccount, UserRole, WhiteLabelCopy } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { LoadingIndicator } from './LoadingIndicator';
 import { PWAInstallButton } from './PWAInstallButton';
 import { RoleAvatar } from './RoleAvatar';
 
@@ -253,14 +254,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 </p>
               )}
 
+              {loading && (
+                <LoadingIndicator
+                  variant="bar"
+                  size="sm"
+                  label="Memverifikasi PIN & menyinkronkan data dari Google Sheets..."
+                />
+              )}
+
               <button
                 type="submit"
                 disabled={loading}
-                className="rk-btn-primary w-full py-3 px-4 text-sm font-semibold min-h-[48px] disabled:opacity-60"
+                className="rk-btn-primary w-full py-3 px-4 text-sm font-semibold min-h-[48px] inline-flex items-center justify-center gap-2.5 disabled:opacity-80"
               >
-                {loading
-                  ? 'Memverifikasi...'
-                  : `Masuk sebagai ${roleCards.find((r) => r.role === selectedRole)?.label}`}
+                {loading ? (
+                  <>
+                    <LoadingIndicator variant="infinity" size="sm" color="#FFFFFF" />
+                    <span>Memverifikasi...</span>
+                  </>
+                ) : (
+                  `Masuk sebagai ${roleCards.find((r) => r.role === selectedRole)?.label}`
+                )}
               </button>
             </form>
 

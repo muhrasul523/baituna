@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { HouseholdDataset } from '../../types';
 import { formatDateId, readFileAsBase64 } from '../../utils/format';
+import { LoadingIndicator } from '../LoadingIndicator';
 
 interface VaultViewProps {
   dataset: HouseholdDataset;
@@ -187,12 +188,26 @@ export const VaultView: React.FC<VaultViewProps> = ({
                 placeholder="Catatan singkat (opsional)"
                 className="rk-input w-full px-3 py-2.5 text-xs min-h-[40px]"
               />
+              {uploading && (
+                <LoadingIndicator
+                  variant="bar"
+                  size="sm"
+                  label="Mengunggah berkas ke sub-folder Google Drive..."
+                />
+              )}
               <button
                 type="submit"
                 disabled={uploading}
-                className="rk-btn-primary w-full py-2.5 text-xs font-semibold min-h-[44px] disabled:opacity-60"
+                className="rk-btn-primary w-full py-2.5 text-xs font-semibold min-h-[44px] inline-flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                {uploading ? 'Mengunggah ke Google Drive...' : 'Simpan ke Brankas Drive'}
+                {uploading ? (
+                  <>
+                    <LoadingIndicator variant="spinner" size="sm" />
+                    <span>Mengunggah ke Google Drive...</span>
+                  </>
+                ) : (
+                  <span>Simpan ke Brankas Drive</span>
+                )}
               </button>
             </form>
           )}

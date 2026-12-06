@@ -26,6 +26,7 @@ import {
   formatRupiah,
   parseRibuanInput,
 } from '../../utils/format';
+import { LoadingIndicator } from '../LoadingIndicator';
 
 interface PlansViewProps {
   dataset: HouseholdDataset;
@@ -434,6 +435,10 @@ export const PlansView: React.FC<PlansViewProps> = ({
               />
             </div>
 
+            {submitting && (
+              <LoadingIndicator variant="bar" size="sm" label="Menyimpan rencana keluarga..." />
+            )}
+
             <div className="flex justify-end gap-2">
               <button
                 type="button"
@@ -445,9 +450,16 @@ export const PlansView: React.FC<PlansViewProps> = ({
               <button
                 type="submit"
                 disabled={submitting}
-                className="rk-btn-primary px-5 py-2.5 text-xs font-semibold min-h-[44px]"
+                className="rk-btn-primary px-5 py-2.5 text-xs font-semibold min-h-[44px] inline-flex items-center justify-center gap-2 disabled:opacity-70"
               >
-                {submitting ? 'Menyimpan...' : editingId ? 'Simpan Perubahan' : 'Simpan Rencana'}
+                {submitting ? (
+                  <>
+                    <LoadingIndicator variant="spinner" size="sm" />
+                    <span>Menyimpan...</span>
+                  </>
+                ) : (
+                  <span>{editingId ? 'Simpan Perubahan' : 'Simpan Rencana'}</span>
+                )}
               </button>
             </div>
           </motion.form>

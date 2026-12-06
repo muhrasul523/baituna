@@ -6,11 +6,13 @@ import {
   Code2,
   Copy,
   Download,
+  ExternalLink,
   FileText,
   FolderCog,
   History,
   Paintbrush,
   Plus,
+  Radio,
   RefreshCw,
   Save,
   Search,
@@ -26,9 +28,12 @@ import type {
   AppConfig,
   BudgetCategory,
   HouseholdDataset,
+  IntegrationConfig,
   SessionState,
   UserAccount,
   UserRole,
+  WaGroupInfo,
+  WaProviderId,
 } from '../../types';
 import {
   formatPhone628,
@@ -36,6 +41,7 @@ import {
   parseRibuanInput,
   readFileAsBase64,
 } from '../../utils/format';
+import { GroupListSkeleton, LoadingIndicator } from '../LoadingIndicator';
 import { RoleAvatar } from '../RoleAvatar';
 
 interface AdminSettingsViewProps {
@@ -51,6 +57,12 @@ interface AdminSettingsViewProps {
   onSaveCategories: (categories: BudgetCategory[]) => Promise<void>;
   onTestBackendConnection: (gasUrl: string) => Promise<void>;
   onTestReminderNow: () => Promise<void>;
+  onFetchWaGroups: (integrations: IntegrationConfig) => Promise<{
+    ok: boolean;
+    groups: WaGroupInfo[];
+    message: string;
+    warning?: string;
+  }>;
 }
 
 type AdminTab =
@@ -86,6 +98,7 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
   onSaveCategories,
   onTestBackendConnection,
   onTestReminderNow,
+  onFetchWaGroups,
 }) => {
   const [tab, setTab] = useState<AdminTab>('branding');
   const [draftConfig, setDraftConfig] = useState<AppConfig>(dataset.config);
@@ -93,6 +106,15 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
   const [draftCategories, setDraftCategories] = useState<BudgetCategory[]>(dataset.categories);
   const [saving, setSaving] = useState(false);
   const [savedBanner, setSavedBanner] = useState('');
+  const [testingBackend, setTestingBackend] = useState(false);
+  const [testingReminder, setTestingReminder] = useState(false);
+
+  // Connected WhatsApp Group Discovery state
+  const [loadingGroups, setLoadingGroups] = useState(false);
+  const [waGroups, setWaGroups] = useState<WaGroupInfo[]>([]);
+  const [groupsNotice, setGroupsNotice] = useState('');
+  const [groupsIsError, setGroupsIsError] = useState(false);
+  const [groupSearch, setGroupSearch] = useState('');
 
   // History filter states
   const [historyRole, setHistoryRole] = useState<'ALL' | UserRole>('ALL');
@@ -101,6 +123,28 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
 
   // Code.gs copy state
   const [copiedCodeGs, setCopiedCodeGs] = useState(false);
+
+  const filteredWaGroups = useMemo(() => {
+    const q = groupSearch.trim().toLowerCase();
+    if (!q) return waGroups;
+    return waGroups.filter(
+      (g) => g.name.toLowerCase().includes(q) || g.id.toLowerCase().includes(q)
+    );
+  }, [waGroups, groupSearch]);
+
+  const handleLoadConnectedGroups = async () => {
+    setLoadingGroups(true);
+    setGroupsNotice('');
+    setGroupsIsError(false);
+    try {
+      const res = await onFetchWaGroups(draftConfig.integrations);
+      setWaGroups(res.groups || []);
+      setGroupsNotice(res.warning ? `${res.message} (${res.warning})` : res.message);
+      setGroupsIsError(!res.ok && (!res.groups || res.groups.length === 0));
+    } finally {
+      setLoadingGroups(false);
+    }
+  };
 
   const historyModules = useMemo(() => {
     const set = new Set<string>();
@@ -708,13 +752,33 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
                   />
                   <button
                     type="button"
-                    onClick={() => onTestBackendConnection(integ.gasWebAppUrl)}
-                    className="rk-btn-secondary px-4 py-2.5 text-xs font-semibold inline-flex items-center justify-center gap-1.5 min-h-[44px] whitespace-nowrap shrink-0"
+                    disabled={testingBackend}
+                    onClick={async () => {
+                      setTestingBackend(true);
+                      try {
+                        await onTestBackendConnection(integ.gasWebAppUrl);
+                      } finally {
+                        setTestingBackend(false);
+                      }
+                    }}
+                    className="rk-btn-secondary px-4 py-2.5 text-xs font-semibold inline-flex items-center justify-center gap-2 min-h-[44px] whitespace-nowrap shrink-0"
                   >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Uji &amp; Sinkronkan</span>
+                    {testingBackend ? (
+                      <LoadingIndicator variant="spinner" size="xs" />
+                    ) : (
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    )}
+                    <span>{testingBackend ? 'Menghubungkan...' : 'Uji & Sinkronkan'}</span>
                   </button>
                 </div>
+
+                {testingBackend && (
+                  <LoadingIndicator
+                    variant="bar"
+                    size="sm"
+                    label="Memeriksa koneksi Google Apps Script & menyinkronkan Google Sheets..."
+                  />
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1">
@@ -730,7 +794,7 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
                           integrations: { ...integ, driveRootFolderId: e.target.value.trim() },
                         })
                       }
-                      placeholder="1AbCdEfGh..."
+                      placeholder="1-wqkwUyEWG7JQFDmSghELCdeUDIpJdN4"
                       className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[42px]"
                     />
                   </div>
@@ -754,171 +818,563 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
                 </div>
               </div>
 
-              {/* Dual Gateway WA (Modul 02) */}
+              {/* 3-Provider WhatsApp Gateway Selector (Dynamic per Official API Docs) */}
               <div className="rk-card p-5 sm:p-6 space-y-4">
                 <div>
                   <h2 className="text-base font-bold font-display">
-                    2. Dual Gateway WhatsApp (Wapisender Default + ReChat/MiPOS)
+                    2. Pengaturan WA Gateway (Wapisender · Fonnte · MiPOS / ReChat)
                   </h2>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Kredensial Wapisender dan ReChat disimpan terpisah tanpa saling menghapus.
+                    Pilih provider yang Anda gunakan; form pengaturan menyesuaikan dokumentasi API resmi masing-masing tanpa menghapus kredensial provider lain.
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-[var(--text-secondary)]">
-                      Provider Aktif
-                    </label>
-                    <select
-                      value={integ.waProvider}
-                      onChange={(e) =>
-                        setDraftConfig({
-                          ...draftConfig,
-                          integrations: {
-                            ...integ,
-                            waProvider: e.target.value as AppConfig['integrations']['waProvider'],
-                          },
-                        })
-                      }
-                      className="rk-input w-full px-3 py-2.5 text-xs min-h-[44px]"
+                {/* 3 Interactive Gateway Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="radiogroup" aria-label="Pilih WA Gateway">
+                  {(
+                    [
+                      {
+                        id: 'wapisender' as WaProviderId,
+                        title: 'Wapisender',
+                        desc: 'api_key & device_key · /api/message/send',
+                        docsUrl: 'https://wapisender.id/api-docs',
+                      },
+                      {
+                        id: 'fonnte' as WaProviderId,
+                        title: 'Fonnte',
+                        desc: 'Authorization Token · /send & /get-whatsapp-group',
+                        docsUrl: 'https://docs.fonnte.com/',
+                      },
+                      {
+                        id: 'rechat' as WaProviderId,
+                        title: 'MiPOS / ReChat',
+                        desc: 'Bearer API Key · /api/v1/messages',
+                        docsUrl: 'https://www.rechat.id/account/api',
+                      },
+                    ]
+                  ).map((gw) => {
+                    const selected = integ.waProvider === gw.id;
+                    return (
+                      <button
+                        key={gw.id}
+                        type="button"
+                        onClick={() =>
+                          setDraftConfig({
+                            ...draftConfig,
+                            integrations: { ...integ, waProvider: gw.id },
+                          })
+                        }
+                        className="text-left p-3.5 rounded-xl border transition-all min-h-[76px] flex flex-col justify-between gap-1"
+                        style={{
+                          background: selected ? 'var(--accent-soft)' : 'var(--bg-surface-2)',
+                          borderColor: selected ? 'var(--accent)' : 'var(--border-subtle)',
+                          boxShadow: selected ? '0 0 0 1px var(--accent)' : 'none',
+                        }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className="text-sm font-bold font-display"
+                            style={{ color: selected ? 'var(--accent)' : 'var(--text-primary)' }}
+                          >
+                            {gw.title}
+                          </span>
+                          {selected && <Check className="w-4 h-4 text-[var(--accent)] shrink-0" />}
+                        </div>
+                        <p className="text-[11px] text-[var(--text-muted)] leading-snug">
+                          {gw.desc}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Dynamic Provider-Specific Settings Form */}
+                <AnimatePresence mode="wait">
+                  {integ.waProvider === 'wapisender' && (
+                    <motion.div
+                      key="gw-wapisender"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2 }}
+                      className="rk-card-muted p-4 space-y-4"
                     >
-                      <option value="wapisender">Wapisender (Default)</option>
-                      <option value="rechat">ReChat / MiPOS</option>
-                      <option value="fonnte">Fonnte</option>
-                      <option value="custom">Custom JSON Webhook</option>
-                    </select>
-                  </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-[var(--text-primary)]">
+                            Konfigurasi Wapisender API
+                          </p>
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            Endpoint kirim: <span className="font-mono-num">POST &#123;BaseURL&#125;/message/send</span> dengan parameter <span className="font-mono-num">api_key</span> &amp; <span className="font-mono-num">device_key</span>.
+                          </p>
+                        </div>
+                        <a
+                          href="https://wapisender.id/api-docs"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] font-semibold text-[var(--accent)] inline-flex items-center gap-1 hover:underline"
+                        >
+                          <span>API Docs Wapisender</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
 
-                  <div className="flex flex-wrap items-center gap-4 pt-4">
-                    <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={integ.waSimulateTyping}
-                        onChange={(e) =>
-                          setDraftConfig({
-                            ...draftConfig,
-                            integrations: { ...integ, waSimulateTyping: e.target.checked },
-                          })
-                        }
-                        className="w-4 h-4 accent-[var(--accent)]"
-                      />
-                      <span>Simulasi Mengetik (`simulate_typing`)</span>
-                    </label>
-                    <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={integ.waPriorityAdmin}
-                        onChange={(e) =>
-                          setDraftConfig({
-                            ...draftConfig,
-                            integrations: { ...integ, waPriorityAdmin: e.target.checked },
-                          })
-                        }
-                        className="w-4 h-4 accent-[var(--accent)]"
-                      />
-                      <span>Prioritas Antrean Admin (`is_priority`)</span>
-                    </label>
-                  </div>
-                </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            Base URL API
+                          </label>
+                          <input
+                            type="url"
+                            value={integ.wapisenderBaseUrl}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, wapisenderBaseUrl: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="https://wapisender.id/api"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[42px]"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            Device Key (`device_key`)
+                          </label>
+                          <input
+                            type="text"
+                            value={integ.wapisenderDeviceKey}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, wapisenderDeviceKey: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="WAPI-XXXXXX"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[42px]"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            Account API Key (`api_key`)
+                          </label>
+                          <input
+                            type="password"
+                            value={integ.wapisenderApiKey}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, wapisenderApiKey: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="API Key dari Profil Wapisender"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[42px]"
+                          />
+                        </div>
+                      </div>
 
-                {/* Wapisender Fields */}
-                <div className="rk-card-muted p-4 space-y-3">
-                  <p className="text-xs font-bold">Konfigurasi Wapisender</p>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <input
-                      type="url"
-                      value={integ.wapisenderBaseUrl}
-                      onChange={(e) =>
-                        setDraftConfig({
-                          ...draftConfig,
-                          integrations: { ...integ, wapisenderBaseUrl: e.target.value.trim() },
-                        })
-                      }
-                      placeholder="https://wapisender.id/api"
-                      className="rk-input px-3 py-2 text-xs font-mono-num min-h-[42px]"
-                    />
-                    <input
-                      type="text"
-                      value={integ.wapisenderDeviceKey}
-                      onChange={(e) =>
-                        setDraftConfig({
-                          ...draftConfig,
-                          integrations: { ...integ, wapisenderDeviceKey: e.target.value.trim() },
-                        })
-                      }
-                      placeholder="Device Key (WAPI-XXXXXX)"
-                      className="rk-input px-3 py-2 text-xs font-mono-num min-h-[42px]"
-                    />
-                    <input
-                      type="password"
-                      value={integ.wapisenderApiKey}
-                      onChange={(e) =>
-                        setDraftConfig({
-                          ...draftConfig,
-                          integrations: { ...integ, wapisenderApiKey: e.target.value.trim() },
-                        })
-                      }
-                      placeholder="Wapisender API Key"
-                      className="rk-input px-3 py-2 text-xs font-mono-num min-h-[42px]"
-                    />
-                  </div>
-                </div>
+                      <div className="flex flex-wrap items-center gap-5 pt-1">
+                        <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={integ.waSimulateTyping}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, waSimulateTyping: e.target.checked },
+                              })
+                            }
+                            className="w-4 h-4 accent-[var(--accent)]"
+                          />
+                          <span>Simulasi Mengetik (`simulate_typing`)</span>
+                        </label>
+                        <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={integ.waPriorityAdmin}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, waPriorityAdmin: e.target.checked },
+                              })
+                            }
+                            className="w-4 h-4 accent-[var(--accent)]"
+                          />
+                          <span>Prioritas Antrean Admin (`is_priority`)</span>
+                        </label>
+                      </div>
+                    </motion.div>
+                  )}
 
-                {/* ReChat / MiPOS / Fallback Fields */}
-                <div className="rk-card-muted p-4 space-y-3">
-                  <p className="text-xs font-bold">Konfigurasi ReChat / MiPOS / Fonnte / Custom</p>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <input
-                      type="url"
-                      value={integ.rechatEndpointUrl}
-                      onChange={(e) =>
-                        setDraftConfig({
-                          ...draftConfig,
-                          integrations: { ...integ, rechatEndpointUrl: e.target.value.trim() },
-                        })
-                      }
-                      placeholder="URL Endpoint Kirim"
-                      className="rk-input px-3 py-2 text-xs font-mono-num min-h-[42px]"
-                    />
-                    <input
-                      type="text"
-                      value={integ.rechatDeviceId}
-                      onChange={(e) =>
-                        setDraftConfig({
-                          ...draftConfig,
-                          integrations: { ...integ, rechatDeviceId: e.target.value.trim() },
-                        })
-                      }
-                      placeholder="Device ID (Opsional)"
-                      className="rk-input px-3 py-2 text-xs font-mono-num min-h-[42px]"
-                    />
-                    <input
-                      type="password"
-                      value={integ.rechatApiKey}
-                      onChange={(e) =>
-                        setDraftConfig({
-                          ...draftConfig,
-                          integrations: { ...integ, rechatApiKey: e.target.value.trim() },
-                        })
-                      }
-                      placeholder="API Key / Token"
-                      className="rk-input px-3 py-2 text-xs font-mono-num min-h-[42px]"
-                    />
-                  </div>
-                </div>
+                  {integ.waProvider === 'fonnte' && (
+                    <motion.div
+                      key="gw-fonnte"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2 }}
+                      className="rk-card-muted p-4 space-y-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-[var(--text-primary)]">
+                            Konfigurasi Fonnte API
+                          </p>
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            Autentikasi header <span className="font-mono-num">Authorization: TOKEN</span> · Kirim via <span className="font-mono-num">POST /send</span> &amp; daftar grup otomatis via <span className="font-mono-num">/fetch-group</span> → <span className="font-mono-num">/get-whatsapp-group</span>.
+                          </p>
+                        </div>
+                        <a
+                          href="https://docs.fonnte.com/"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] font-semibold text-[var(--accent)] inline-flex items-center gap-1 hover:underline"
+                        >
+                          <span>API Docs Fonnte</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            Device Token Fonnte (`Authorization`)
+                          </label>
+                          <input
+                            type="password"
+                            value={integ.fonnteToken}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, fonnteToken: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="Tempel Token Device dari Dashboard Fonnte"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[42px]"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            Base URL API Fonnte
+                          </label>
+                          <input
+                            type="url"
+                            value={integ.fonnteBaseUrl}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, fonnteBaseUrl: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="https://api.fonnte.com"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[42px]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            Kode Negara (`countryCode`)
+                          </label>
+                          <input
+                            type="text"
+                            value={integ.fonnteCountryCode}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, fonnteCountryCode: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="62"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[40px]"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            Jeda Kirim Detik (`delay`)
+                          </label>
+                          <input
+                            type="text"
+                            value={integ.fonnteDelay}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, fonnteDelay: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="1-3"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[40px]"
+                          />
+                        </div>
+                        <label className="inline-flex items-center gap-2 text-xs font-medium cursor-pointer min-h-[40px]">
+                          <input
+                            type="checkbox"
+                            checked={integ.fonnteTyping}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, fonnteTyping: e.target.checked },
+                              })
+                            }
+                            className="w-4 h-4 accent-[var(--accent)]"
+                          />
+                          <span>Simulasi Mengetik (`typing`)</span>
+                        </label>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {integ.waProvider === 'rechat' && (
+                    <motion.div
+                      key="gw-rechat"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2 }}
+                      className="rk-card-muted p-4 space-y-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-[var(--text-primary)]">
+                            Konfigurasi MiPOS / ReChat API
+                          </p>
+                          <p className="text-[11px] text-[var(--text-muted)]">
+                            Autentikasi <span className="font-mono-num">Authorization: Bearer API_KEY</span> · Mendukung format ReChat <span className="font-mono-num">/api/v1/messages</span> maupun MiPOS Gateway.
+                          </p>
+                        </div>
+                        <a
+                          href="https://www.rechat.id/account/api"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] font-semibold text-[var(--accent)] inline-flex items-center gap-1 hover:underline"
+                        >
+                          <span>API Docs ReChat</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            Endpoint Kirim Pesan
+                          </label>
+                          <input
+                            type="url"
+                            value={integ.rechatEndpointUrl}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, rechatEndpointUrl: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="https://www.rechat.id/api/v1/messages"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[42px]"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            API Key / Bearer Token
+                          </label>
+                          <input
+                            type="password"
+                            value={integ.rechatApiKey}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, rechatApiKey: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="API Key dari rechat.id/account/api"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[42px]"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            Device ID / Session ID (Opsional)
+                          </label>
+                          <input
+                            type="text"
+                            value={integ.rechatDeviceId}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, rechatDeviceId: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="Isi jika menggunakan multi-device / MiPOS"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[42px]"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                            Endpoint Daftar Grup (Opsional)
+                          </label>
+                          <input
+                            type="url"
+                            value={integ.rechatGroupsEndpointUrl}
+                            onChange={(e) =>
+                              setDraftConfig({
+                                ...draftConfig,
+                                integrations: { ...integ, rechatGroupsEndpointUrl: e.target.value.trim() },
+                              })
+                            }
+                            placeholder="Kosongkan untuk auto-deteksi /api/v1/groups"
+                            className="rk-input w-full px-3 py-2 text-xs font-mono-num min-h-[42px]"
+                          />
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
-              {/* Grup WA Keluarga & Grup WA Admin Terpusat (Modul 08) */}
+              {/* Grup WA Keluarga & Grup WA Admin + Pemilih Grup Terhubung */}
               <div className="rk-card p-5 sm:p-6 space-y-4">
-                <div>
-                  <h2 className="text-base font-bold font-display">
-                    3. Tujuan Grup WA Keluarga, Grup WA Admin &amp; Saluran Notifikasi
-                  </h2>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Pengaturan Grup WA Keluarga (hasil inputan &amp; alarm) dan Grup WA Admin terpusat (cek kuota &amp; monitoring sistem).
-                  </p>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold font-display">
+                      3. Tujuan Grup WA Keluarga, Grup WA Admin &amp; Saluran Notifikasi
+                    </h2>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Tarik daftar grup WhatsApp yang terhubung pada gateway aktif agar tinggal klik pilih sebagai Grup Keluarga atau Grup Admin.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={loadingGroups}
+                    onClick={() => void handleLoadConnectedGroups()}
+                    className="rk-btn-primary px-4 py-2.5 text-xs font-semibold inline-flex items-center gap-2 min-h-[44px] whitespace-nowrap shrink-0"
+                  >
+                    {loadingGroups ? (
+                      <LoadingIndicator variant="orbit" size="xs" color="#FFFFFF" />
+                    ) : (
+                      <Radio className="w-4 h-4" />
+                    )}
+                    <span>
+                      {loadingGroups
+                        ? 'Memindai Grup WA...'
+                        : `Muat Grup Terhubung (${integ.waProvider.toUpperCase()})`}
+                    </span>
+                  </button>
                 </div>
+
+                {/* Live Connected WA Groups Picker Panel */}
+                {(loadingGroups || waGroups.length > 0 || groupsNotice) && (
+                  <div className="rk-card-muted p-4 space-y-3">
+                    {loadingGroups && (
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2.5 text-xs font-semibold text-[var(--accent)]">
+                          <LoadingIndicator variant="orbit" size="sm" />
+                          <span>
+                            Menghubungi {integ.waProvider.toUpperCase()} untuk mengambil daftar grup WhatsApp terhubung...
+                          </span>
+                        </div>
+                        <LoadingIndicator variant="bar" size="sm" />
+                        <GroupListSkeleton count={3} />
+                      </div>
+                    )}
+
+                    {!loadingGroups && groupsNotice && (
+                      <p
+                        className="text-xs font-medium leading-relaxed"
+                        style={{ color: groupsIsError ? 'var(--danger)' : 'var(--text-secondary)' }}
+                      >
+                        {groupsNotice}
+                      </p>
+                    )}
+
+                    {!loadingGroups && waGroups.length > 0 && (
+                      <div className="space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-bold text-[var(--text-primary)]">
+                            Grup WhatsApp Terdeteksi ({filteredWaGroups.length} / {waGroups.length})
+                          </p>
+                          <div className="relative w-full sm:w-64">
+                            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              value={groupSearch}
+                              onChange={(e) => setGroupSearch(e.target.value)}
+                              placeholder="Cari nama grup atau ID..."
+                              className="rk-input w-full pl-8 pr-3 py-1.5 text-xs min-h-[36px]"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                          {filteredWaGroups.map((grp) => {
+                            const isFamily = integ.familyGroupId === grp.id;
+                            const isAdmin = integ.adminGroupId === grp.id;
+                            return (
+                              <div
+                                key={grp.id}
+                                className="p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold text-[var(--text-primary)] truncate">
+                                    {grp.name}
+                                  </p>
+                                  <p className="text-[11px] font-mono-num text-[var(--text-muted)] truncate">
+                                    {grp.id}
+                                    {grp.membersCount ? ` · ${grp.membersCount} anggota` : ''}
+                                    {grp.source === 'webhook_history'
+                                      ? ' · Terdeteksi Webhook'
+                                      : ' · API Gateway'}
+                                  </p>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setDraftConfig({
+                                        ...draftConfig,
+                                        integrations: {
+                                          ...integ,
+                                          familyGroupId: grp.id,
+                                          familyGroupName: grp.name,
+                                        },
+                                      })
+                                    }
+                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors min-h-[34px] whitespace-nowrap"
+                                    style={{
+                                      background: isFamily ? 'var(--accent)' : 'var(--bg-surface-2)',
+                                      color: isFamily ? '#FFFFFF' : 'var(--text-primary)',
+                                      borderColor: isFamily ? 'var(--accent)' : 'var(--border-subtle)',
+                                    }}
+                                  >
+                                    {isFamily ? '✓ Grup Keluarga' : 'Pilih Grup Keluarga'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setDraftConfig({
+                                        ...draftConfig,
+                                        integrations: {
+                                          ...integ,
+                                          adminGroupId: grp.id,
+                                          adminGroupName: grp.name,
+                                        },
+                                      })
+                                    }
+                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors min-h-[34px] whitespace-nowrap"
+                                    style={{
+                                      background: isAdmin ? 'var(--accent)' : 'var(--bg-surface-2)',
+                                      color: isAdmin ? '#FFFFFF' : 'var(--text-primary)',
+                                      borderColor: isAdmin ? 'var(--accent)' : 'var(--border-subtle)',
+                                    }}
+                                  >
+                                    {isAdmin ? '✓ Grup Admin' : 'Pilih Grup Admin'}
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="rk-card-muted p-4 space-y-3">
@@ -1212,18 +1668,38 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                   <button
                     type="button"
-                    onClick={() => void onTestReminderNow()}
-                    className="rk-btn-secondary px-4 py-2.5 text-xs font-semibold inline-flex items-center gap-1.5 min-h-[44px]"
+                    disabled={testingReminder}
+                    onClick={async () => {
+                      setTestingReminder(true);
+                      try {
+                        await onTestReminderNow();
+                      } finally {
+                        setTestingReminder(false);
+                      }
+                    }}
+                    className="rk-btn-secondary px-4 py-2.5 text-xs font-semibold inline-flex items-center gap-2 min-h-[44px]"
                   >
-                    <BellRing className="w-4 h-4 text-[var(--accent)]" />
-                    <span>Jalankan Pengingat Agenda Sekarang</span>
+                    {testingReminder ? (
+                      <LoadingIndicator variant="dots" size="xs" />
+                    ) : (
+                      <BellRing className="w-4 h-4 text-[var(--accent)]" />
+                    )}
+                    <span>
+                      {testingReminder
+                        ? 'Menjalankan Trigger...'
+                        : 'Jalankan Pengingat Agenda Sekarang'}
+                    </span>
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
                     className="rk-btn-primary px-5 py-2.5 text-sm font-semibold inline-flex items-center gap-2 min-h-[44px]"
                   >
-                    <Save className="w-4 h-4" />
+                    {saving ? (
+                      <LoadingIndicator variant="spinner" size="xs" color="#FFFFFF" />
+                    ) : (
+                      <Save className="w-4 h-4" />
+                    )}
                     <span>{saving ? 'Menyimpan...' : 'Simpan Integrasi & Grup WA'}</span>
                   </button>
                 </div>

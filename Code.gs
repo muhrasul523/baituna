@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * BAITUNA — Backend Google Apps Script (Code.gs) v2.1
+ * BAITUNA — Backend Google Apps Script (Code.gs) v2.2
  * "Rumah Rapi, Keluarga Harmonis"
  * ============================================================================
  * Arsitektur Terpisah (Modul 01, 02, 04, 07, 08, 09):
@@ -8,7 +8,8 @@
  * - Storage     : Google Drive (Brankas Arsip per Kategori & Logo Aplikasi)
  * - Rencana     : Sheet Rencana (Rihlah & Belanja Barang + Estimasi & Prioritas)
  * - Audit Trail : Sheet EditHistory (Riwayat edit Suami, Istri & Admin lengkap)
- * - Dual WA GW  : Wapisender (Default) + ReChat/MiPOS + Fonnte + Custom Webhook
+ * - 3 WA GW     : Wapisender + Fonnte + MiPOS / ReChat (kredensial terpisah)
+ * - Grup Picker : Ambil daftar Grup WA terhubung via API + auto-deteksi webhook
  * - Multi-Target: Grup WA Keluarga (input & alarm), Grup WA Admin (cek kuota &
  *                 monitoring terpusat), Japri WA (628...), dan Email (MailApp)
  * - Webhook     : Unified parser Wapisender/ReChat + perintah "cek kuota" di
@@ -151,11 +152,17 @@ var DEFAULT_CONFIG_MAP = {
   wapisenderBaseUrl: 'https://wapisender.id/api',
   wapisenderDeviceKey: '',
   wapisenderApiKey: '',
-  rechatEndpointUrl: '',
-  rechatDeviceId: '',
-  rechatApiKey: '',
   waSimulateTyping: 'true',
   waPriorityAdmin: 'true',
+  fonnteBaseUrl: 'https://api.fonnte.com',
+  fonnteToken: '',
+  fonnteCountryCode: '62',
+  fonnteTyping: 'true',
+  fonnteDelay: '1-3',
+  rechatEndpointUrl: 'https://www.rechat.id/api/v1/messages',
+  rechatGroupsEndpointUrl: '',
+  rechatDeviceId: '',
+  rechatApiKey: '',
   familyGroupId: '',
   familyGroupName: 'Grup WA Keluarga',
   adminGroupId: '',
@@ -311,8 +318,8 @@ function doGet(e) {
   try {
     var action = e && e.parameter && e.parameter.action ? String(e.parameter.action) : 'ping';
     if (action === 'ping') {
-      return jsonResponse_('success', 'Backend BAITUNA v2.1 aktif.', {
-        version: '2.1.0',
+      return jsonResponse_('success', 'Backend BAITUNA v2.2 aktif.', {
+        version: '2.2.0',
         timestampWita: nowWitaString_(),
       });
     }
@@ -728,11 +735,17 @@ function doPost(e) {
             'wapisenderBaseUrl',
             'wapisenderDeviceKey',
             'wapisenderApiKey',
-            'rechatEndpointUrl',
-            'rechatDeviceId',
-            'rechatApiKey',
             'waSimulateTyping',
             'waPriorityAdmin',
+            'fonnteBaseUrl',
+            'fonnteToken',
+            'fonnteCountryCode',
+            'fonnteTyping',
+            'fonnteDelay',
+            'rechatEndpointUrl',
+            'rechatGroupsEndpointUrl',
+            'rechatDeviceId',
+            'rechatApiKey',
             'familyGroupId',
             'familyGroupName',
             'adminGroupId',
@@ -849,6 +862,15 @@ function doPost(e) {
         return jsonResponse_(testRes.ok ? 'success' : 'error', testRes.message, testRes);
       }
 
+      if (action === 'fetchWaGroups') {
+        var grpRes = handleFetchWaGroups_(payload);
+        return jsonResponse_(
+          grpRes.ok ? 'success' : 'error',
+          grpRes.message,
+          grpRes
+        );
+      }
+
       if (action === 'clearNotificationLogs') {
         var ssLog = SpreadsheetApp.getActiveSpreadsheet();
         var shLog = ssLog.getSheetByName('NotificationLogs');
@@ -897,6 +919,10 @@ function recordEditHistory_(session, action, moduleName, itemTitle, detail) {
  */
 function handleInboundWaWebhook_(body, queryParams) {
   var parsed = parseInboundWebhook_(body);
+
+  if (parsed.isGroup && parsed.groupId) {
+    rememberKnownWaGroup_(parsed.groupId, parsed.groupName || parsed.groupId);
+  }
 
   if (parsed.isStatusEvent) {
     saveWebhookDiagnostic_('lastStatusWebhook', {
@@ -998,6 +1024,9 @@ function parseInboundWebhook_(body) {
   var text = String(d.message || d.text || d.body || '').trim();
   var messageId = String(d.message_id || d.id || '');
   var senderName = String(d.sender_name || d.pushName || formatPhone628_(senderJid));
+  var groupName = String(
+    d.group_name || d.groupName || d.subject || d.chat_name || d.chatName || ''
+  ).trim();
 
   return {
     eventName: eventName,
@@ -1005,6 +1034,7 @@ function parseInboundWebhook_(body) {
     isGroup: isGroup,
     fromMe: fromMe,
     groupId: isGroup ? chatJid : '',
+    groupName: groupName,
     senderJid: senderJid,
     senderPhone: formatPhone628_(senderJid.split('@')[0]),
     senderName: senderName,
@@ -1438,16 +1468,13 @@ function inspectGatewayJson_(code, txt) {
 function sendWaMessage_(integrations, target, isGroup, messageText, quoteOpts) {
   var provider = String(integrations.waProvider || 'wapisender').toLowerCase();
 
-  if (provider === 'wapisender') {
-    return sendViaWapisender_(integrations, target, isGroup, messageText, quoteOpts);
+  if (provider === 'fonnte') {
+    return sendViaFonnte_(integrations, target, messageText);
   }
   if (provider === 'rechat') {
     return sendViaRechat_(integrations, target, isGroup, messageText);
   }
-  if (provider === 'fonnte') {
-    return sendViaFonnte_(integrations, target, messageText);
-  }
-  return sendViaCustomWebhook_(integrations, target, isGroup, messageText);
+  return sendViaWapisender_(integrations, target, isGroup, messageText, quoteOpts);
 }
 
 function sendViaWapisender_(integrations, target, isGroup, messageText, quoteOpts) {
@@ -1526,23 +1553,30 @@ function wapisenderFetchWithRetry_(url, payload) {
 }
 
 function sendViaRechat_(integrations, target, isGroup, messageText) {
-  var url = String(integrations.rechatEndpointUrl || '').trim();
+  var url = String(integrations.rechatEndpointUrl || 'https://www.rechat.id/api/v1/messages').trim();
   var apiKey =
     String(integrations.rechatApiKey || '').trim() ||
     PropertiesService.getScriptProperties().getProperty('MIPOS_API_KEY') ||
     '';
-  if (!url) return { ok: false, error: 'Endpoint ReChat/MiPOS belum diisi.' };
+  if (!url) return { ok: false, error: 'Endpoint ReChat / MiPOS belum diisi.' };
+  if (!apiKey) return { ok: false, error: 'API Key / Bearer Token ReChat / MiPOS belum diisi.' };
 
+  var deviceId = String(integrations.rechatDeviceId || '').trim();
   var payload = {
-    device_id: String(integrations.rechatDeviceId || ''),
+    recipient_type: isGroup ? 'group' : 'individual',
+    to: target,
+    type: 'text',
+    text: { body: messageText },
+    device_id: deviceId,
     phone: isGroup ? '' : target,
     group: isGroup ? target : '',
     target: target,
     message: messageText,
     token: apiKey,
   };
-  var headers = {};
-  if (apiKey) headers['Authorization'] = 'Bearer ' + apiKey;
+  var headers = {
+    Authorization: 'Bearer ' + apiKey,
+  };
 
   try {
     var resp = UrlFetchApp.fetch(url, {
@@ -1559,14 +1593,28 @@ function sendViaRechat_(integrations, target, isGroup, messageText) {
 }
 
 function sendViaFonnte_(integrations, target, messageText) {
-  var url = String(integrations.rechatEndpointUrl || 'https://api.fonnte.com/send').trim();
-  var token = String(integrations.rechatApiKey || integrations.wapisenderApiKey || '').trim();
-  if (!token) return { ok: false, error: 'Token Fonnte belum diisi.' };
+  var baseUrl = String(integrations.fonnteBaseUrl || 'https://api.fonnte.com').replace(/\/+$/, '');
+  var url = baseUrl.indexOf('/send') !== -1 ? baseUrl : baseUrl + '/send';
+  var token =
+    String(integrations.fonnteToken || '').trim() ||
+    PropertiesService.getScriptProperties().getProperty('FONNTE_TOKEN') ||
+    '';
+  if (!token) return { ok: false, error: 'Device Token Fonnte belum diisi.' };
+
+  var payload = {
+    target: String(target || '').trim(),
+    message: String(messageText || ''),
+    countryCode: String(integrations.fonnteCountryCode || '62').trim() || '62',
+    typing: integrations.fonnteTyping ? 'true' : 'false',
+  };
+  var delayVal = String(integrations.fonnteDelay || '').trim();
+  if (delayVal) payload.delay = delayVal;
+
   try {
     var resp = UrlFetchApp.fetch(url, {
       method: 'post',
       headers: { Authorization: token },
-      payload: { target: target, message: messageText },
+      payload: payload,
       muteHttpExceptions: true,
     });
     return inspectGatewayJson_(resp.getResponseCode(), resp.getContentText());
@@ -1575,25 +1623,345 @@ function sendViaFonnte_(integrations, target, messageText) {
   }
 }
 
-function sendViaCustomWebhook_(integrations, target, isGroup, messageText) {
-  var url = String(integrations.rechatEndpointUrl || '').trim();
-  var token = String(integrations.rechatApiKey || integrations.wapisenderApiKey || '').trim();
-  if (!url) return { ok: false, error: 'URL Custom Webhook belum diisi.' };
+/**
+ * ============================================================================
+ * AMBIL DAFTAR GRUP WHATSAPP TERHUBUNG (WAPISENDER, FONNTE, MIPOS/RECHAT)
+ * + AUTO-DISCOVERY DARI WEBHOOK MASUK
+ * ============================================================================
+ */
+function handleFetchWaGroups_(payload) {
+  var cfg = getStructuredConfig_(true);
+  var draft = payload && payload.integrations ? payload.integrations : {};
+  var integ = {};
+  var baseKeys = Object.keys(cfg.integrations);
+  for (var i = 0; i < baseKeys.length; i++) {
+    integ[baseKeys[i]] = cfg.integrations[baseKeys[i]];
+  }
+  var draftKeys = Object.keys(draft);
+  for (var j = 0; j < draftKeys.length; j++) {
+    if (draft[draftKeys[j]] !== undefined) {
+      integ[draftKeys[j]] = draft[draftKeys[j]];
+    }
+  }
+
+  var provider = String(integ.waProvider || 'wapisender').toLowerCase();
+  var apiResult = { ok: false, groups: [], error: '' };
+
+  if (provider === 'fonnte') {
+    apiResult = fetchGroupsFromFonnte_(integ);
+  } else if (provider === 'wapisender') {
+    apiResult = fetchGroupsFromWapisender_(integ);
+  } else {
+    apiResult = fetchGroupsFromRechat_(integ);
+  }
+
+  var known = readKnownWaGroups_();
+  var mergedMap = {};
+  var mergedList = [];
+
+  for (var a = 0; a < apiResult.groups.length; a++) {
+    var ga = apiResult.groups[a];
+    if (!ga || !ga.id) continue;
+    mergedMap[ga.id] = true;
+    mergedList.push({
+      id: ga.id,
+      name: ga.name || ga.id,
+      membersCount: ga.membersCount || undefined,
+      source: 'gateway_api',
+    });
+  }
+
+  for (var b = 0; b < known.length; b++) {
+    var gb = known[b];
+    if (!gb || !gb.id || mergedMap[gb.id]) continue;
+    mergedMap[gb.id] = true;
+    mergedList.push({
+      id: gb.id,
+      name: gb.name || gb.id,
+      source: 'webhook_history',
+    });
+  }
+
+  if (mergedList.length > 0) {
+    return {
+      ok: true,
+      provider: provider,
+      groups: mergedList,
+      message:
+        'Ditemukan ' +
+        mergedList.length +
+        ' grup WhatsApp terhubung (' +
+        provider.toUpperCase() +
+        ').',
+      warning: apiResult.ok ? '' : apiResult.error,
+    };
+  }
+
+  return {
+    ok: false,
+    provider: provider,
+    groups: [],
+    message:
+      apiResult.error ||
+      'Belum ada grup WhatsApp yang dikembalikan oleh gateway ' + provider.toUpperCase() + '.',
+  };
+}
+
+function fetchGroupsFromFonnte_(integ) {
+  var baseUrl = String(integ.fonnteBaseUrl || 'https://api.fonnte.com').replace(/\/+$/, '');
+  var token =
+    String(integ.fonnteToken || '').trim() ||
+    PropertiesService.getScriptProperties().getProperty('FONNTE_TOKEN') ||
+    '';
+  if (!token) {
+    return { ok: false, groups: [], error: 'Device Token Fonnte belum diisi.' };
+  }
+
   try {
-    var resp = UrlFetchApp.fetch(url, {
+    // Langkah 1 sesuai docs.fonnte.com: sinkronisasi daftar grup dari perangkat WA
+    UrlFetchApp.fetch(baseUrl + '/fetch-group', {
       method: 'post',
-      contentType: 'application/json',
-      headers: token ? { Authorization: 'Bearer ' + token } : {},
-      payload: JSON.stringify({
-        target: target,
-        is_group: isGroup,
-        message: messageText,
-      }),
+      headers: { Authorization: token },
       muteHttpExceptions: true,
     });
-    return inspectGatewayJson_(resp.getResponseCode(), resp.getContentText());
+    Utilities.sleep(600);
+
+    // Langkah 2 sesuai docs.fonnte.com: ambil daftar grup
+    var resp = UrlFetchApp.fetch(baseUrl + '/get-whatsapp-group', {
+      method: 'post',
+      headers: { Authorization: token },
+      muteHttpExceptions: true,
+    });
+    var code = resp.getResponseCode();
+    var txt = resp.getContentText() || '';
+    var checked = inspectGatewayJson_(code, txt);
+    if (!checked.ok) {
+      return { ok: false, groups: [], error: checked.error };
+    }
+    var parsed = JSON.parse(txt);
+    var list = extractGroupsFromGenericJson_(parsed);
+    return { ok: true, groups: list, error: '' };
   } catch (err) {
-    return { ok: false, code: 0, error: err.message };
+    return { ok: false, groups: [], error: 'Gagal menghubungi API Fonnte: ' + err.message };
+  }
+}
+
+function fetchGroupsFromWapisender_(integ) {
+  var baseUrl = String(integ.wapisenderBaseUrl || 'https://wapisender.id/api').replace(/\/+$/, '');
+  var apiKey =
+    String(integ.wapisenderApiKey || '').trim() ||
+    PropertiesService.getScriptProperties().getProperty('WAPISENDER_API_KEY') ||
+    '';
+  var deviceKey = String(integ.wapisenderDeviceKey || '').trim();
+  if (!apiKey || !deviceKey) {
+    return {
+      ok: false,
+      groups: [],
+      error: 'API Key dan Device Key Wapisender wajib diisi terlebih dahulu.',
+    };
+  }
+
+  var attempts = [
+    { url: baseUrl + '/group/list', method: 'post' },
+    { url: baseUrl + '/groups', method: 'post' },
+    { url: baseUrl + '/device/groups', method: 'post' },
+    { url: baseUrl + '/v5/groups', method: 'post' },
+    { url: baseUrl + '/group/list?api_key=' + encodeURIComponent(apiKey) + '&device_key=' + encodeURIComponent(deviceKey), method: 'get' },
+    { url: baseUrl + '/groups?api_key=' + encodeURIComponent(apiKey) + '&device_key=' + encodeURIComponent(deviceKey), method: 'get' },
+  ];
+
+  var lastErr = '';
+  for (var i = 0; i < attempts.length; i++) {
+    try {
+      var opts = {
+        method: attempts[i].method,
+        muteHttpExceptions: true,
+        headers: { Authorization: 'Bearer ' + apiKey },
+      };
+      if (attempts[i].method === 'post') {
+        opts.contentType = 'application/json';
+        opts.payload = JSON.stringify({ api_key: apiKey, device_key: deviceKey });
+      }
+      var resp = UrlFetchApp.fetch(attempts[i].url, opts);
+      var code = resp.getResponseCode();
+      var txt = resp.getContentText() || '';
+      if (code >= 200 && code < 300) {
+        try {
+          var json = JSON.parse(txt);
+          var list = extractGroupsFromGenericJson_(json);
+          if (list.length > 0 || json.status === true || json.ok === true || json.success === true) {
+            return { ok: true, groups: list, error: '' };
+          }
+          if (json.message || json.error) {
+            lastErr = String(json.message || json.error);
+          }
+        } catch (eParse) {
+          lastErr = 'Respon Wapisender bukan JSON valid.';
+        }
+      } else {
+        lastErr = 'HTTP ' + code + ' (' + attempts[i].url.replace(baseUrl, '') + ')';
+      }
+    } catch (err) {
+      lastErr = err.message;
+    }
+  }
+
+  return {
+    ok: false,
+    groups: [],
+    error:
+      'Endpoint daftar grup Wapisender tidak merespon (' +
+      lastErr +
+      '). Anda tetap bisa menyalin ID grup (@g.us) dari dashboard Wapisender atau kirim 1 pesan di grup agar terdeteksi otomatis via Webhook.',
+  };
+}
+
+function fetchGroupsFromRechat_(integ) {
+  var msgUrl = String(integ.rechatEndpointUrl || 'https://www.rechat.id/api/v1/messages').trim();
+  var apiKey =
+    String(integ.rechatApiKey || '').trim() ||
+    PropertiesService.getScriptProperties().getProperty('MIPOS_API_KEY') ||
+    '';
+  var deviceId = String(integ.rechatDeviceId || '').trim();
+  if (!apiKey) {
+    return { ok: false, groups: [], error: 'API Key / Bearer Token ReChat / MiPOS belum diisi.' };
+  }
+
+  var originMatch = msgUrl.match(/^(https?:\/\/[^\/]+)/i);
+  var origin = originMatch ? originMatch[1] : 'https://www.rechat.id';
+  var customGroupUrl = String(integ.rechatGroupsEndpointUrl || '').trim();
+  var candidateUrls = [];
+  if (customGroupUrl) candidateUrls.push(customGroupUrl);
+  candidateUrls.push(origin + '/api/v1/groups');
+  candidateUrls.push(origin + '/api/groups');
+  candidateUrls.push(origin + '/api/v1/chats?type=group');
+  candidateUrls.push(origin + '/api/device/groups');
+
+  var lastErr = '';
+  for (var i = 0; i < candidateUrls.length; i++) {
+    var targetUrl = candidateUrls[i];
+    if (deviceId && targetUrl.indexOf('device_id=') === -1) {
+      targetUrl += (targetUrl.indexOf('?') === -1 ? '?' : '&') + 'device_id=' + encodeURIComponent(deviceId);
+    }
+    var methods = ['get', 'post'];
+    for (var m = 0; m < methods.length; m++) {
+      try {
+        var opts = {
+          method: methods[m],
+          muteHttpExceptions: true,
+          headers: { Authorization: 'Bearer ' + apiKey },
+        };
+        if (methods[m] === 'post') {
+          opts.contentType = 'application/json';
+          opts.payload = JSON.stringify({ device_id: deviceId, token: apiKey });
+        }
+        var resp = UrlFetchApp.fetch(targetUrl, opts);
+        var code = resp.getResponseCode();
+        var txt = resp.getContentText() || '';
+        if (code >= 200 && code < 300) {
+          try {
+            var json = JSON.parse(txt);
+            var list = extractGroupsFromGenericJson_(json);
+            if (list.length > 0) {
+              return { ok: true, groups: list, error: '' };
+            }
+          } catch (eP) {}
+        } else {
+          lastErr = 'HTTP ' + code;
+        }
+      } catch (err) {
+        lastErr = err.message;
+      }
+    }
+  }
+
+  return {
+    ok: false,
+    groups: [],
+    error:
+      'Daftar grup ReChat/MiPOS belum ditemukan otomatis (' +
+      (lastErr || 'periksa URL Endpoint Daftar Grup') +
+      '). Isi URL Endpoint Grup khusus atau kirim 1 pesan di grup terhubung Webhook agar ID grup muncul otomatis.',
+  };
+}
+
+function extractGroupsFromGenericJson_(json) {
+  if (!json) return [];
+  var arr = [];
+  if (Array.isArray(json)) arr = json;
+  else if (Array.isArray(json.data)) arr = json.data;
+  else if (json.data && Array.isArray(json.data.groups)) arr = json.data.groups;
+  else if (json.data && Array.isArray(json.data.data)) arr = json.data.data;
+  else if (Array.isArray(json.groups)) arr = json.groups;
+  else if (Array.isArray(json.chats)) arr = json.chats;
+
+  var out = [];
+  var seen = {};
+  for (var i = 0; i < arr.length; i++) {
+    var item = arr[i];
+    if (!item || typeof item !== 'object') continue;
+    var rawId = String(
+      item.id || item.jid || item.chat_jid || item.group_id || item.groupId || item.chatId || ''
+    ).trim();
+    if (!rawId) continue;
+    // Pastikan grup atau valid JID
+    if (seen[rawId]) continue;
+    seen[rawId] = true;
+    var rawName = String(
+      item.name || item.subject || item.group_name || item.groupName || item.title || rawId
+    ).trim();
+    var count = Number(
+      item.size ||
+        item.participants_count ||
+        item.members_count ||
+        (Array.isArray(item.participants) ? item.participants.length : 0) ||
+        0
+    );
+    out.push({
+      id: rawId,
+      name: rawName || rawId,
+      membersCount: count > 0 ? count : undefined,
+    });
+  }
+  return out;
+}
+
+function rememberKnownWaGroup_(groupId, groupName) {
+  try {
+    var cleanId = cleanText_(groupId);
+    if (!cleanId) return;
+    var props = PropertiesService.getScriptProperties();
+    var raw = props.getProperty('BAITUNA_KNOWN_GROUPS_V1');
+    var list = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(list)) list = [];
+    var found = false;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === cleanId) {
+        if (groupName && groupName !== cleanId) list[i].name = groupName;
+        list[i].lastSeen = new Date().toISOString();
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      list.unshift({
+        id: cleanId,
+        name: groupName || cleanId,
+        lastSeen: new Date().toISOString(),
+      });
+    }
+    props.setProperty('BAITUNA_KNOWN_GROUPS_V1', JSON.stringify(list.slice(0, 40)));
+  } catch (e) {}
+}
+
+function readKnownWaGroups_() {
+  try {
+    var raw = PropertiesService.getScriptProperties().getProperty('BAITUNA_KNOWN_GROUPS_V1');
+    if (!raw) return [];
+    var parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
   }
 }
 
@@ -2258,15 +2626,21 @@ function getStructuredConfig_(includeSecrets) {
       gasWebAppUrl: '',
       driveRootFolderId: includeSecrets ? kv.driveRootFolderId : '',
       driveVaultFolderId: includeSecrets ? kv.driveVaultFolderId : '',
-      waProvider: kv.waProvider || 'wapisender',
+      waProvider: kv.waProvider === 'fonnte' || kv.waProvider === 'rechat' ? kv.waProvider : 'wapisender',
       wapisenderBaseUrl: kv.wapisenderBaseUrl || 'https://wapisender.id/api',
       wapisenderDeviceKey: includeSecrets ? kv.wapisenderDeviceKey : '',
       wapisenderApiKey: includeSecrets ? kv.wapisenderApiKey : '',
-      rechatEndpointUrl: includeSecrets ? kv.rechatEndpointUrl : '',
-      rechatDeviceId: includeSecrets ? kv.rechatDeviceId : '',
-      rechatApiKey: includeSecrets ? kv.rechatApiKey : '',
       waSimulateTyping: kv.waSimulateTyping === 'true',
       waPriorityAdmin: kv.waPriorityAdmin === 'true',
+      fonnteBaseUrl: kv.fonnteBaseUrl || 'https://api.fonnte.com',
+      fonnteToken: includeSecrets ? kv.fonnteToken : '',
+      fonnteCountryCode: kv.fonnteCountryCode || '62',
+      fonnteTyping: kv.fonnteTyping !== 'false',
+      fonnteDelay: kv.fonnteDelay || '1-3',
+      rechatEndpointUrl: includeSecrets ? (kv.rechatEndpointUrl || 'https://www.rechat.id/api/v1/messages') : '',
+      rechatGroupsEndpointUrl: includeSecrets ? kv.rechatGroupsEndpointUrl : '',
+      rechatDeviceId: includeSecrets ? kv.rechatDeviceId : '',
+      rechatApiKey: includeSecrets ? kv.rechatApiKey : '',
       familyGroupId: includeSecrets ? cleanText_(kv.familyGroupId) : '',
       familyGroupName: kv.familyGroupName || 'Grup WA Keluarga',
       adminGroupId: includeSecrets ? cleanText_(kv.adminGroupId) : '',
