@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RumahKita — Mengalihkan...</title>
+    <script>
+      (function () {
+        var l = window.location;
+        var pathSegments = l.pathname.split('/').filter(Boolean);
+        // If hosted on GitHub Pages project subpath (/repo/subroute), redirect safely to root
+        var base = pathSegments.length > 0 ? '/' + pathSegments[0] + '/' : '/';
+        if (l.hostname.indexOf('github.io') === -1) {
+          base = '/';
+        }
+        sessionStorage.setItem('rumahkita_redirect_path', l.pathname + l.search + l.hash);
+        l.replace(l.origin + base);
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <p>Silakan aktifkan JavaScript dan kembali ke <a href="./">beranda RumahKita</a>.</p>
+    </noscript>
+  </body>
+</html>

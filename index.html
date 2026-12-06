@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id" data-theme="dashboard-modern" data-color-mode="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>BAITUNA — Rumah Rapi, Keluarga Harmonis</title>
+    <meta
+      name="description"
+      content="BAITUNA — Rumah Rapi, Keluarga Harmonis. Aplikasi PWA manajemen rumah tangga pribadi untuk keuangan, belanja, rencana rihlah, menu harian, agenda pengingat, dan arsip keluarga."
+    />
+
+    <!-- Synchronous Pre-Paint Theme Restoration (Prevents theme flash & locks per-user theme across days) -->
+    <script>
+      (function () {
+        try {
+          var rawSession = localStorage.getItem('baituna_persistent_session_v1') || localStorage.getItem('rumahkita_persistent_session_v1');
+          var role = 'ADMIN';
+          if (rawSession) {
+            var s = JSON.parse(rawSession);
+            if (s && s.role) role = s.role;
+          }
+          var rawPref =
+            localStorage.getItem('baituna_theme_pref_v2_' + role) ||
+            localStorage.getItem('rumahkita_theme_pref_v1_' + role);
+          if (rawPref) {
+            var p = JSON.parse(rawPref);
+            if (p && p.themeId) {
+              document.documentElement.setAttribute('data-theme', p.themeId);
+            }
+            if (p && (p.colorMode === 'dark' || p.colorMode === 'light')) {
+              document.documentElement.setAttribute('data-color-mode', p.colorMode);
+              if (p.colorMode === 'dark') document.documentElement.classList.add('dark');
+            }
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- PWA & Mobile Standalone Meta -->
+    <meta name="theme-color" content="#0F766E" id="meta-theme-color" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="BAITUNA" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+
+    <!-- Open Graph / WhatsApp Large Link Preview (Ganti URL domain final Anda saat deploy ke GitHub Pages / Custom Domain) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="BAITUNA — Rumah Rapi, Keluarga Harmonis" />
+    <meta
+      property="og:description"
+      content="Kelola keuangan keluarga, belanja bersama, rencana rihlah &amp; barang, menu harian, alarm WA/Email/HP, dan arsip rumah tangga dalam satu aplikasi PWA."
+    />
+    <meta property="og:url" content="https://username.github.io/baituna/" />
+    <meta property="og:image" content="./og-preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Pratinjau Aplikasi Manajemen Rumah Tangga BAITUNA" />
+    <meta property="og:locale" content="id_ID" />
+
+    <!-- Twitter / X Large Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="BAITUNA — Rumah Rapi, Keluarga Harmonis" />
+    <meta
+      name="twitter:description"
+      content="Kelola keuangan keluarga, belanja bersama, rencana rihlah &amp; barang, menu harian, dan arsip rumah tangga dalam satu aplikasi PWA."
+    />
+    <meta name="twitter:image" content="./og-preview.jpg" />
+
+    <!-- Google Fonts: Bricolage Grotesque (Display), Plus Jakarta Sans (Body), JetBrains Mono (Tabular Data) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

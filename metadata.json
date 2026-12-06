@@ -1,0 +1,8 @@
+{
+  "name": "RumahKita",
+  "description": "Aplikasi PWA manajemen rumah tangga pribadi untuk keuangan keluarga, daftar belanja & stok pokok, jadwal menu & agenda pengingat, serta brankas arsip keluarga terintegrasi Google Sheets & Drive.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

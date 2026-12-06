@@ -1,0 +1,646 @@
+/* ==========================================================================
+   BAITUNA Multi-Theme Design System (7 Truly Distinct Themes x Light & Dark)
+   Each theme has its own structural geometry, surface physics, shadows,
+   canvas texture, button feel, and visual identity — persisted permanently
+   per user/role via:
+     <html data-theme="..." data-color-mode="light|dark">
+   ========================================================================== */
+
+:root {
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --bg-canvas: #f4f6f8;
+  --bg-canvas-accent: none;
+  --bg-canvas-size: auto;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #eef2f5;
+  --bg-nav: rgba(255, 255, 255, 0.96);
+  --bg-input: #f8fafc;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-soft: rgba(15, 118, 110, 0.1);
+  --accent-fg: #ffffff;
+  --btn-primary-bg: var(--accent);
+  --btn-primary-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
+
+  --hero-bg: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+  --hero-fg: #ffffff;
+  --hero-muted: rgba(240, 253, 250, 0.85);
+  --hero-border: none;
+
+  --success: #047857;
+  --success-soft: rgba(4, 120, 87, 0.11);
+  --warning: #b45309;
+  --warning-soft: rgba(180, 83, 9, 0.12);
+  --danger: #be123c;
+  --danger-soft: rgba(190, 18, 60, 0.11);
+
+  --card-radius: 12px;
+  --btn-radius: 10px;
+  --card-border: 1px solid var(--border-subtle);
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --card-backdrop: none;
+  --nav-shadow: none;
+  --inset-shadow: none;
+}
+
+/* ==========================================================================
+   1. DASHBOARD MODERN — Crisp Precision Grid & Hairline Borders
+   ========================================================================== */
+[data-theme='dashboard-modern'][data-color-mode='light'] {
+  --bg-canvas: #f3f5f8;
+  --bg-canvas-accent: none;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #edf1f5;
+  --bg-nav: #ffffff;
+  --bg-input: #f8fafc;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-subtle: #dde4ec;
+  --border-strong: #c2cdd9;
+  --accent: #0f766e;
+  --accent-hover: #0d5e58;
+  --accent-soft: rgba(15, 118, 110, 0.09);
+  --accent-fg: #ffffff;
+  --btn-primary-bg: #0f766e;
+  --btn-primary-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  --hero-bg: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+  --hero-fg: #ffffff;
+  --hero-muted: rgba(204, 251, 241, 0.85);
+  --hero-border: 1px solid rgba(15, 118, 110, 0.25);
+  --card-radius: 12px;
+  --btn-radius: 8px;
+  --card-border: 1px solid #dde4ec;
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --card-backdrop: none;
+}
+
+[data-theme='dashboard-modern'][data-color-mode='dark'] {
+  --bg-canvas: #0b0f14;
+  --bg-canvas-accent: none;
+  --bg-surface: #141a22;
+  --bg-surface-2: #1c2430;
+  --bg-nav: #11161d;
+  --bg-input: #0e1319;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-subtle: #242e3c;
+  --border-strong: #374559;
+  --accent: #2dd4bf;
+  --accent-hover: #14b8a6;
+  --accent-soft: rgba(45, 212, 191, 0.13);
+  --accent-fg: #042f2e;
+  --btn-primary-bg: #2dd4bf;
+  --btn-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --hero-bg: linear-gradient(135deg, #134e4a 0%, #0f172a 100%);
+  --hero-fg: #f8fafc;
+  --hero-muted: rgba(204, 251, 241, 0.82);
+  --hero-border: 1px solid #233c3b;
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.15);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.15);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.15);
+  --card-radius: 12px;
+  --btn-radius: 8px;
+  --card-border: 1px solid #242e3c;
+  --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  --card-backdrop: none;
+}
+
+[data-theme='dashboard-modern'] .rk-card {
+  border-top: 2px solid color-mix(in srgb, var(--accent) 32%, var(--border-subtle));
+}
+
+/* ==========================================================================
+   2. NEUMORPHISM SOFT — True Monocolor Extruded & Debossed Sculpted UI
+   ========================================================================== */
+[data-theme='neumorphism-soft'][data-color-mode='light'] {
+  --bg-canvas: #e4e9f0;
+  --bg-canvas-accent: none;
+  --bg-surface: #e4e9f0;
+  --bg-surface-2: #dde3ec;
+  --bg-nav: #e4e9f0;
+  --bg-input: #e0e6ee;
+  --text-primary: #1e293b;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-subtle: rgba(255, 255, 255, 0.45);
+  --border-strong: rgba(148, 163, 184, 0.45);
+  --accent: #326378;
+  --accent-hover: #264f61;
+  --accent-soft: rgba(50, 99, 120, 0.12);
+  --accent-fg: #f8fafc;
+  --btn-primary-bg: linear-gradient(145deg, #397088, #2b576a);
+  --btn-primary-shadow: 5px 5px 12px rgba(163, 177, 198, 0.65), -5px -5px 12px rgba(255, 255, 255, 0.85);
+  --hero-bg: linear-gradient(145deg, #ecf0f6, #dce2eb);
+  --hero-fg: #1e293b;
+  --hero-muted: #475569;
+  --hero-border: 1px solid rgba(255, 255, 255, 0.7);
+  --card-radius: 24px;
+  --btn-radius: 16px;
+  --card-border: 1px solid rgba(255, 255, 255, 0.52);
+  --card-shadow: 9px 9px 18px rgba(163, 177, 198, 0.6), -9px -9px 18px rgba(255, 255, 255, 0.92);
+  --inset-shadow: inset 5px 5px 10px rgba(163, 177, 198, 0.5), inset -5px -5px 10px rgba(255, 255, 255, 0.88);
+  --nav-shadow: 8px 0 20px rgba(163, 177, 198, 0.45);
+}
+
+[data-theme='neumorphism-soft'][data-color-mode='dark'] {
+  --bg-canvas: #222731;
+  --bg-canvas-accent: none;
+  --bg-surface: #222731;
+  --bg-surface-2: #1e232c;
+  --bg-nav: #222731;
+  --bg-input: #1d212a;
+  --text-primary: #edf2f7;
+  --text-secondary: #c5cedb;
+  --text-muted: #93a0b4;
+  --border-subtle: rgba(255, 255, 255, 0.04);
+  --border-strong: rgba(255, 255, 255, 0.12);
+  --accent: #67b7c4;
+  --accent-hover: #53a5b3;
+  --accent-soft: rgba(103, 183, 196, 0.15);
+  --accent-fg: #111827;
+  --btn-primary-bg: linear-gradient(145deg, #74c4d1, #55a4b1);
+  --btn-primary-shadow: 5px 5px 12px rgba(12, 14, 19, 0.78), -4px -4px 10px rgba(52, 59, 74, 0.45);
+  --hero-bg: linear-gradient(145deg, #272d38, #1d212a);
+  --hero-fg: #f1f5f9;
+  --hero-muted: #b8c2d1;
+  --hero-border: 1px solid rgba(255, 255, 255, 0.05);
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.15);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.15);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.15);
+  --card-radius: 24px;
+  --btn-radius: 16px;
+  --card-border: 1px solid rgba(255, 255, 255, 0.04);
+  --card-shadow: 9px 9px 18px rgba(12, 14, 19, 0.78), -8px -8px 16px rgba(52, 59, 74, 0.46);
+  --inset-shadow: inset 5px 5px 10px rgba(12, 14, 19, 0.72), inset -5px -5px 10px rgba(52, 59, 74, 0.36);
+  --nav-shadow: 8px 0 22px rgba(10, 12, 16, 0.65);
+}
+
+[data-theme='neumorphism-soft'] .rk-sidebar {
+  box-shadow: var(--nav-shadow);
+  border-right: none !important;
+}
+
+[data-theme='neumorphism-soft'] .rk-btn-secondary {
+  background: var(--bg-surface);
+  border: var(--card-border);
+  box-shadow: 4px 4px 9px rgba(15, 23, 42, 0.14), -4px -4px 9px rgba(255, 255, 255, 0.55);
+}
+
+[data-theme='neumorphism-soft'][data-color-mode='dark'] .rk-btn-secondary {
+  box-shadow: 4px 4px 9px rgba(10, 12, 16, 0.7), -3px -3px 8px rgba(54, 61, 76, 0.38);
+}
+
+[data-theme='neumorphism-soft'] .rk-btn-secondary:active {
+  box-shadow: var(--inset-shadow);
+}
+
+/* ==========================================================================
+   3. GRADIENT FLOW — Luminous Multi-Stop Aurora Mesh & Flowing Surfaces
+   ========================================================================== */
+[data-theme='gradient-flow'][data-color-mode='light'] {
+  --bg-canvas: #eef4ff;
+  --bg-canvas-accent:
+    radial-gradient(circle at 0% 0%, rgba(14, 165, 233, 0.24), transparent 45%),
+    radial-gradient(circle at 100% 8%, rgba(16, 185, 129, 0.22), transparent 44%),
+    radial-gradient(circle at 50% 100%, rgba(99, 102, 241, 0.16), transparent 48%);
+  --bg-surface: linear-gradient(160deg, rgba(255, 255, 255, 0.96) 0%, rgba(242, 249, 255, 0.92) 100%);
+  --bg-surface-2: linear-gradient(135deg, #e8f3ff 0%, #eafbf5 100%);
+  --bg-nav: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 248, 255, 0.94) 100%);
+  --bg-input: #f5faff;
+  --text-primary: #0b162d;
+  --text-secondary: #2e405e;
+  --text-muted: #5a6f91;
+  --border-subtle: rgba(14, 165, 233, 0.22);
+  --border-strong: rgba(14, 165, 233, 0.45);
+  --accent: #0284c7;
+  --accent-hover: #0369a1;
+  --accent-soft: rgba(14, 165, 233, 0.14);
+  --accent-fg: #ffffff;
+  --btn-primary-bg: linear-gradient(135deg, #0284c7 0%, #0d9488 55%, #10b981 100%);
+  --btn-primary-shadow: 0 8px 20px -6px rgba(2, 132, 199, 0.48);
+  --hero-bg: linear-gradient(125deg, #1d4ed8 0%, #0284c7 45%, #059669 100%);
+  --hero-fg: #ffffff;
+  --hero-muted: rgba(240, 249, 255, 0.9);
+  --hero-border: 1px solid rgba(255, 255, 255, 0.28);
+  --card-radius: 22px;
+  --btn-radius: 999px;
+  --card-border: 1px solid rgba(14, 165, 233, 0.22);
+  --card-shadow: 0 12px 30px -12px rgba(2, 132, 199, 0.22);
+}
+
+[data-theme='gradient-flow'][data-color-mode='dark'] {
+  --bg-canvas: #070d1f;
+  --bg-canvas-accent:
+    radial-gradient(circle at 0% 0%, rgba(56, 189, 248, 0.26), transparent 46%),
+    radial-gradient(circle at 100% 10%, rgba(16, 185, 129, 0.24), transparent 46%),
+    radial-gradient(circle at 50% 100%, rgba(99, 102, 241, 0.22), transparent 50%);
+  --bg-surface: linear-gradient(155deg, rgba(19, 30, 56, 0.94) 0%, rgba(14, 24, 44, 0.92) 100%);
+  --bg-surface-2: linear-gradient(135deg, rgba(28, 43, 76, 0.88) 0%, rgba(18, 45, 58, 0.85) 100%);
+  --bg-nav: linear-gradient(180deg, rgba(13, 21, 41, 0.96) 0%, rgba(9, 16, 34, 0.95) 100%);
+  --bg-input: #0c1529;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-subtle: rgba(56, 189, 248, 0.24);
+  --border-strong: rgba(56, 189, 248, 0.48);
+  --accent: #38bdf8;
+  --accent-hover: #0ea5e9;
+  --accent-soft: rgba(56, 189, 248, 0.18);
+  --accent-fg: #062138;
+  --btn-primary-bg: linear-gradient(135deg, #38bdf8 0%, #2dd4bf 55%, #34d399 100%);
+  --btn-primary-shadow: 0 10px 24px -8px rgba(56, 189, 248, 0.5);
+  --hero-bg: linear-gradient(125deg, #1e3a8a 0%, #0369a1 48%, #047857 100%);
+  --hero-fg: #f8fafc;
+  --hero-muted: rgba(224, 242, 254, 0.9);
+  --hero-border: 1px solid rgba(125, 211, 252, 0.26);
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.16);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.16);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.16);
+  --card-radius: 22px;
+  --btn-radius: 999px;
+  --card-border: 1px solid rgba(56, 189, 248, 0.22);
+  --card-shadow: 0 16px 34px -14px rgba(2, 6, 23, 0.78);
+}
+
+[data-theme='gradient-flow'] .rk-sidebar-active {
+  background: linear-gradient(135deg, var(--accent-soft), rgba(16, 185, 129, 0.14)) !important;
+}
+
+/* ==========================================================================
+   4. CREATIVE ILLUSTRATION — Warm Editorial Paper Craft & Hard Offset Shadows
+   ========================================================================== */
+[data-theme='creative-illustration'][data-color-mode='light'] {
+  --bg-canvas: #fbf4e6;
+  --bg-canvas-accent: radial-gradient(rgba(166, 124, 82, 0.16) 1.2px, transparent 1.2px);
+  --bg-canvas-size: 20px 20px;
+  --bg-surface: #fffdf8;
+  --bg-surface-2: #f4ead6;
+  --bg-nav: #fffbf2;
+  --bg-input: #fffdf9;
+  --text-primary: #261d15;
+  --text-secondary: #544334;
+  --text-muted: #7c6753;
+  --border-subtle: #3d3126;
+  --border-strong: #261d15;
+  --accent: #c25934;
+  --accent-hover: #a64624;
+  --accent-soft: rgba(194, 89, 52, 0.14);
+  --accent-fg: #fffdf8;
+  --btn-primary-bg: #c25934;
+  --btn-primary-shadow: 3px 3px 0px #261d15;
+  --hero-bg: linear-gradient(135deg, #3c6e52 0%, #2c523d 100%);
+  --hero-fg: #fffdf8;
+  --hero-muted: rgba(255, 250, 240, 0.88);
+  --hero-border: 2px solid #261d15;
+  --success: #2f6847;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  --card-radius: 18px;
+  --btn-radius: 12px;
+  --card-border: 2px solid #2d231a;
+  --card-shadow: 4px 4px 0px #2d231a;
+}
+
+[data-theme='creative-illustration'][data-color-mode='dark'] {
+  --bg-canvas: #191410;
+  --bg-canvas-accent: radial-gradient(rgba(224, 168, 120, 0.12) 1.2px, transparent 1.2px);
+  --bg-canvas-size: 20px 20px;
+  --bg-surface: #251e18;
+  --bg-surface-2: #312820;
+  --bg-nav: #201a15;
+  --bg-input: #1d1712;
+  --text-primary: #faf2e6;
+  --text-secondary: #dfd0bc;
+  --text-muted: #b09d86;
+  --border-subtle: #665341;
+  --border-strong: #d4a67d;
+  --accent: #e08e65;
+  --accent-hover: #d1794e;
+  --accent-soft: rgba(224, 142, 101, 0.18);
+  --accent-fg: #1c140e;
+  --btn-primary-bg: #e08e65;
+  --btn-primary-shadow: 3px 3px 0px #0d0a08;
+  --hero-bg: linear-gradient(135deg, #2f543e 0%, #213c2c 100%);
+  --hero-fg: #faf2e6;
+  --hero-muted: rgba(246, 236, 222, 0.88);
+  --hero-border: 2px solid #665341;
+  --success: #6ee7b7;
+  --success-soft: rgba(110, 231, 183, 0.14);
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.16);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.16);
+  --card-radius: 18px;
+  --btn-radius: 12px;
+  --card-border: 2px solid #594838;
+  --card-shadow: 4px 4px 0px #0b0907;
+}
+
+[data-theme='creative-illustration'] .rk-btn-primary {
+  border: 2px solid var(--border-strong);
+}
+
+[data-theme='creative-illustration'] .rk-btn-primary:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px var(--border-strong);
+}
+
+[data-theme='creative-illustration'] .rk-btn-secondary {
+  border: 1.5px solid var(--border-subtle);
+  box-shadow: 2px 2px 0px var(--border-subtle);
+}
+
+[data-theme='creative-illustration'] .rk-input {
+  border: 1.5px solid var(--border-subtle);
+}
+
+/* ==========================================================================
+   5. SOFT SPATIAL & TACTILE CLAY — Inflatable 3D Claymorphism Pillows
+   ========================================================================== */
+[data-theme='soft-clay'][data-color-mode='light'] {
+  --bg-canvas: #e5f2ea;
+  --bg-canvas-accent:
+    radial-gradient(circle at 10% 10%, rgba(74, 222, 128, 0.2), transparent 42%),
+    radial-gradient(circle at 90% 85%, rgba(251, 191, 36, 0.16), transparent 44%);
+  --bg-surface: #f7fcf9;
+  --bg-surface-2: #e3f1e8;
+  --bg-nav: #f2faf5;
+  --bg-input: #ebf6ef;
+  --text-primary: #142c20;
+  --text-secondary: #345746;
+  --text-muted: #587c6a;
+  --border-subtle: rgba(255, 255, 255, 0.95);
+  --border-strong: #9fd0b4;
+  --accent: #16a34a;
+  --accent-hover: #15803d;
+  --accent-soft: rgba(22, 163, 74, 0.14);
+  --accent-fg: #ffffff;
+  --btn-primary-bg: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+  --btn-primary-shadow:
+    0 10px 20px -6px rgba(22, 163, 74, 0.45),
+    inset 0 3px 5px rgba(255, 255, 255, 0.45),
+    inset 0 -4px 7px rgba(0, 65, 25, 0.25);
+  --hero-bg: linear-gradient(155deg, #22a858 0%, #15803d 100%);
+  --hero-fg: #ffffff;
+  --hero-muted: rgba(240, 253, 244, 0.92);
+  --hero-border: 2px solid rgba(255, 255, 255, 0.35);
+  --card-radius: 30px;
+  --btn-radius: 20px;
+  --card-border: 2px solid rgba(255, 255, 255, 0.95);
+  --card-shadow:
+    0 18px 34px -12px rgba(20, 44, 32, 0.18),
+    inset 0 5px 10px rgba(255, 255, 255, 0.98),
+    inset 0 -7px 14px rgba(22, 101, 52, 0.08);
+  --inset-shadow:
+    inset 0 4px 8px rgba(20, 44, 32, 0.09),
+    inset 0 -3px 6px rgba(255, 255, 255, 0.85);
+}
+
+[data-theme='soft-clay'][data-color-mode='dark'] {
+  --bg-canvas: #14201a;
+  --bg-canvas-accent:
+    radial-gradient(circle at 12% 10%, rgba(74, 222, 128, 0.14), transparent 44%),
+    radial-gradient(circle at 90% 85%, rgba(45, 212, 191, 0.12), transparent 44%);
+  --bg-surface: #1f3027;
+  --bg-surface-2: #273c31;
+  --bg-nav: #1a2921;
+  --bg-input: #17251e;
+  --text-primary: #eefaf2;
+  --text-secondary: #c0dccb;
+  --text-muted: #8cb09c;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: #3e614e;
+  --accent: #4ade80;
+  --accent-hover: #22c55e;
+  --accent-soft: rgba(74, 222, 128, 0.18);
+  --accent-fg: #052e16;
+  --btn-primary-bg: linear-gradient(180deg, #5ef094 0%, #22c55e 100%);
+  --btn-primary-shadow:
+    0 12px 24px -6px rgba(0, 0, 0, 0.55),
+    inset 0 3px 5px rgba(255, 255, 255, 0.55),
+    inset 0 -4px 7px rgba(5, 46, 22, 0.35);
+  --hero-bg: linear-gradient(155deg, #246842 0%, #16442b 100%);
+  --hero-fg: #f0fdf4;
+  --hero-muted: rgba(220, 252, 231, 0.88);
+  --hero-border: 2px solid rgba(134, 239, 172, 0.16);
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.18);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.18);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.18);
+  --card-radius: 30px;
+  --btn-radius: 20px;
+  --card-border: 2px solid rgba(255, 255, 255, 0.09);
+  --card-shadow:
+    0 20px 38px -12px rgba(0, 0, 0, 0.68),
+    inset 0 4px 8px rgba(255, 255, 255, 0.11),
+    inset 0 -8px 14px rgba(0, 0, 0, 0.34);
+  --inset-shadow:
+    inset 0 4px 9px rgba(0, 0, 0, 0.44),
+    inset 0 -2px 5px rgba(255, 255, 255, 0.06);
+}
+
+[data-theme='soft-clay'] .rk-hero {
+  box-shadow:
+    0 22px 38px -12px rgba(21, 128, 61, 0.38),
+    inset 0 4px 9px rgba(255, 255, 255, 0.32),
+    inset 0 -8px 16px rgba(0, 40, 15, 0.25);
+}
+
+[data-theme='soft-clay'] .rk-btn-secondary {
+  border-radius: 20px;
+  box-shadow:
+    0 8px 16px -8px rgba(20, 44, 32, 0.18),
+    inset 0 2px 4px rgba(255, 255, 255, 0.75);
+}
+
+/* ==========================================================================
+   6. NEON — Cyber Grid Backdrop, Sharp Corners & Luminous Glow Borders
+   ========================================================================== */
+[data-theme='neon'][data-color-mode='light'] {
+  --bg-canvas: #eef3f9;
+  --bg-canvas-accent:
+    linear-gradient(rgba(13, 148, 136, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 148, 136, 0.07) 1px, transparent 1px);
+  --bg-canvas-size: 28px 28px;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #e7f2f2;
+  --bg-nav: rgba(255, 255, 255, 0.96);
+  --bg-input: #f8fbfd;
+  --text-primary: #070d19;
+  --text-secondary: #283a52;
+  --text-muted: #506682;
+  --border-subtle: rgba(0, 184, 148, 0.38);
+  --border-strong: #00a388;
+  --accent: #009b82;
+  --accent-hover: #007d69;
+  --accent-soft: rgba(0, 184, 148, 0.14);
+  --accent-fg: #ffffff;
+  --btn-primary-bg: linear-gradient(90deg, #00a388 0%, #0284c7 100%);
+  --btn-primary-shadow: 0 0 18px -2px rgba(0, 184, 148, 0.55);
+  --hero-bg: linear-gradient(135deg, #060b18 0%, #092630 100%);
+  --hero-fg: #f8fafc;
+  --hero-muted: #5eead4;
+  --hero-border: 1.5px solid #14f1c6;
+  --card-radius: 8px;
+  --btn-radius: 6px;
+  --card-border: 1.5px solid rgba(0, 163, 136, 0.42);
+  --card-shadow: 0 0 20px -8px rgba(0, 184, 148, 0.32), inset 0 2px 0 0 rgba(0, 184, 148, 0.35);
+}
+
+[data-theme='neon'][data-color-mode='dark'] {
+  --bg-canvas: #050810;
+  --bg-canvas-accent:
+    linear-gradient(rgba(20, 241, 198, 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 241, 198, 0.065) 1px, transparent 1px);
+  --bg-canvas-size: 28px 28px;
+  --bg-surface: #0b101d;
+  --bg-surface-2: #121a2e;
+  --bg-nav: rgba(8, 12, 22, 0.97);
+  --bg-input: #080c17;
+  --text-primary: #f1f5f9;
+  --text-secondary: #cbd5e1;
+  --text-muted: #8ea1bc;
+  --border-subtle: rgba(20, 241, 198, 0.35);
+  --border-strong: rgba(20, 241, 198, 0.85);
+  --accent: #14f1c6;
+  --accent-hover: #00d9b0;
+  --accent-soft: rgba(20, 241, 198, 0.16);
+  --accent-fg: #031915;
+  --btn-primary-bg: linear-gradient(90deg, #14f1c6 0%, #38bdf8 100%);
+  --btn-primary-shadow: 0 0 22px -2px rgba(20, 241, 198, 0.65);
+  --hero-bg: linear-gradient(135deg, #091326 0%, #07282d 100%);
+  --hero-fg: #f8fafc;
+  --hero-muted: #5eead4;
+  --hero-border: 1.5px solid rgba(20, 241, 198, 0.72);
+  --success: #22f3a8;
+  --success-soft: rgba(34, 243, 168, 0.16);
+  --warning: #fcd34d;
+  --warning-soft: rgba(252, 211, 77, 0.16);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.18);
+  --card-radius: 8px;
+  --btn-radius: 6px;
+  --card-border: 1px solid rgba(20, 241, 198, 0.42);
+  --card-shadow: 0 0 24px -6px rgba(20, 241, 198, 0.38), inset 0 1px 0 rgba(20, 241, 198, 0.45);
+}
+
+[data-theme='neon'] .rk-hero {
+  box-shadow: 0 0 32px -6px rgba(20, 241, 198, 0.45);
+}
+
+[data-theme='neon'] .rk-sidebar-active {
+  border-left: 3px solid var(--accent) !important;
+  box-shadow: inset 12px 0 18px -12px var(--accent);
+}
+
+/* ==========================================================================
+   7. LIQUID GLASS — Deep Refractive Frosted Glass over Vivid Aurora Orbs
+   ========================================================================== */
+[data-theme='liquid-glass'][data-color-mode='light'] {
+  --bg-canvas: #d6e7f5;
+  --bg-canvas-accent:
+    radial-gradient(circle at 14% 12%, rgba(56, 189, 248, 0.55), transparent 36%),
+    radial-gradient(circle at 86% 18%, rgba(45, 212, 191, 0.5), transparent 38%),
+    radial-gradient(circle at 74% 82%, rgba(167, 139, 250, 0.4), transparent 40%),
+    radial-gradient(circle at 20% 85%, rgba(96, 165, 250, 0.42), transparent 38%);
+  --bg-surface: rgba(255, 255, 255, 0.48);
+  --bg-surface-2: rgba(255, 255, 255, 0.34);
+  --bg-nav: rgba(255, 255, 255, 0.52);
+  --bg-input: rgba(255, 255, 255, 0.62);
+  --text-primary: #0b1526;
+  --text-secondary: #243752;
+  --text-muted: #455c7a;
+  --border-subtle: rgba(255, 255, 255, 0.78);
+  --border-strong: rgba(255, 255, 255, 0.95);
+  --accent: #0369a1;
+  --accent-hover: #075985;
+  --accent-soft: rgba(3, 105, 161, 0.16);
+  --accent-fg: #ffffff;
+  --btn-primary-bg: linear-gradient(135deg, rgba(3, 105, 161, 0.88), rgba(15, 118, 110, 0.88));
+  --btn-primary-shadow:
+    0 10px 24px -8px rgba(3, 105, 161, 0.45),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.55);
+  --hero-bg: linear-gradient(135deg, rgba(3, 105, 161, 0.72) 0%, rgba(15, 118, 110, 0.72) 100%);
+  --hero-fg: #ffffff;
+  --hero-muted: rgba(240, 253, 250, 0.92);
+  --hero-border: 1.5px solid rgba(255, 255, 255, 0.55);
+  --card-radius: 26px;
+  --btn-radius: 16px;
+  --card-border: 1.5px solid rgba(255, 255, 255, 0.78);
+  --card-shadow:
+    0 18px 40px -14px rgba(15, 23, 42, 0.2),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.35);
+  --card-backdrop: blur(26px) saturate(190%);
+}
+
+[data-theme='liquid-glass'][data-color-mode='dark'] {
+  --bg-canvas: #07111e;
+  --bg-canvas-accent:
+    radial-gradient(circle at 12% 14%, rgba(14, 165, 233, 0.44), transparent 38%),
+    radial-gradient(circle at 86% 16%, rgba(20, 184, 166, 0.4), transparent 38%),
+    radial-gradient(circle at 72% 84%, rgba(139, 92, 246, 0.34), transparent 42%),
+    radial-gradient(circle at 18% 82%, rgba(56, 189, 248, 0.32), transparent 40%);
+  --bg-surface: rgba(18, 32, 48, 0.46);
+  --bg-surface-2: rgba(28, 46, 68, 0.36);
+  --bg-nav: rgba(12, 24, 38, 0.54);
+  --bg-input: rgba(12, 22, 36, 0.58);
+  --text-primary: #f1f5f9;
+  --text-secondary: #d4e0ee;
+  --text-muted: #9eb3ca;
+  --border-subtle: rgba(255, 255, 255, 0.2);
+  --border-strong: rgba(255, 255, 255, 0.38);
+  --accent: #38bdf8;
+  --accent-hover: #0ea5e9;
+  --accent-soft: rgba(56, 189, 248, 0.22);
+  --accent-fg: #062136;
+  --btn-primary-bg: linear-gradient(135deg, rgba(56, 189, 248, 0.9), rgba(45, 212, 191, 0.9));
+  --btn-primary-shadow:
+    0 12px 26px -8px rgba(14, 165, 233, 0.5),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.65);
+  --hero-bg: linear-gradient(135deg, rgba(14, 116, 144, 0.54) 0%, rgba(13, 148, 136, 0.52) 100%);
+  --hero-fg: #f8fafc;
+  --hero-muted: rgba(224, 242, 254, 0.92);
+  --hero-border: 1.5px solid rgba(255, 255, 255, 0.25);
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.2);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.2);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.2);
+  --card-radius: 26px;
+  --btn-radius: 16px;
+  --card-border: 1.5px solid rgba(255, 255, 255, 0.22);
+  --card-shadow:
+    0 22px 44px -14px rgba(2, 6, 23, 0.72),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.28);
+  --card-backdrop: blur(28px) saturate(190%);
+}
+
+[data-theme='liquid-glass'] .rk-sidebar,
+[data-theme='liquid-glass'] .rk-card-muted {
+  backdrop-filter: blur(24px) saturate(185%);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+}
