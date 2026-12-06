@@ -145,8 +145,8 @@ var DEFAULT_CONFIG_MAP = {
   agendaHeader: 'Tugas & Agenda Pengingat',
   vaultHeader: 'Brankas Arsip & Catatan',
   logHeader: 'Log Notifikasi, Kuota & Uji Kirim',
-  driveRootFolderId: '',
-  driveVaultFolderId: '',
+  driveRootFolderId: '1-wqkwUyEWG7JQFDmSghELCdeUDIpJdN4',
+  driveVaultFolderId: '1-wqkwUyEWG7JQFDmSghELCdeUDIpJdN4',
   waProvider: 'wapisender',
   wapisenderBaseUrl: 'https://wapisender.id/api',
   wapisenderDeviceKey: '',
@@ -254,15 +254,21 @@ function initializeDatabase() {
     }
 
     var settings = readSheetObjects_('Pengaturan');
-    var existingKeyMap = {};
+    var existingKeyValMap = {};
     for (var s = 0; s < settings.length; s++) {
-      existingKeyMap[String(settings[s].key || '').trim()] = true;
+      var sKey = String(settings[s].key || '').trim();
+      if (sKey) existingKeyValMap[sKey] = String(settings[s].value || '').trim();
     }
     var keys = Object.keys(DEFAULT_CONFIG_MAP);
     var now = new Date().toISOString();
     for (var k = 0; k < keys.length; k++) {
       var key = keys[k];
-      if (existingKeyMap[key]) continue;
+      var hasExisting = Object.prototype.hasOwnProperty.call(existingKeyValMap, key);
+      var isEmptyDriveDefault =
+        (key === 'driveRootFolderId' || key === 'driveVaultFolderId') &&
+        existingKeyValMap[key] === '' &&
+        DEFAULT_CONFIG_MAP[key] !== '';
+      if (hasExisting && !isEmptyDriveDefault) continue;
       var val = DEFAULT_CONFIG_MAP[key];
       if (key === 'waRecipientSuami' || key === 'waRecipientIstri') {
         val = "'" + formatPhone628_(val);

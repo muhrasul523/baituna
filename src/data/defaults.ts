@@ -145,9 +145,10 @@ export const DEFAULT_DATASET: HouseholdDataset = {
       logHeader: 'Log Notifikasi, Kuota & Uji Kirim',
     },
     integrations: {
-      gasWebAppUrl: '',
-      driveRootFolderId: '',
-      driveVaultFolderId: '',
+      gasWebAppUrl:
+        'https://script.google.com/macros/s/AKfycbwCSLZsgX_lPU-odQmPwrWPvxzAVgpGwQ7uAYnv37ulTbK_nwyAd0rqqu7Kq68gQmFl/exec',
+      driveRootFolderId: '1-wqkwUyEWG7JQFDmSghELCdeUDIpJdN4',
+      driveVaultFolderId: '1-wqkwUyEWG7JQFDmSghELCdeUDIpJdN4',
       waProvider: 'wapisender',
       wapisenderBaseUrl: 'https://wapisender.id/api',
       wapisenderDeviceKey: '',

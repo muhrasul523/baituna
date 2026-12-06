@@ -1,9 +1,10 @@
-name: Deploy RumahKita PWA to GitHub Pages
+name: Deploy BAITUNA PWA to GitHub Pages
 
 on:
   push:
     branches:
       - main
+      - master
   workflow_dispatch:
 
 permissions:
@@ -26,13 +27,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Ensure CNAME and .nojekyll in dist
+        run: |
+          echo "baituna.wadahdigital.my.id" > dist/CNAME
+          touch dist/.nojekyll
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

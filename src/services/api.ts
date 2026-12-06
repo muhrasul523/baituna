@@ -32,13 +32,13 @@ const VALID_THEMES: ThemeId[] = [
 
 export function getSavedGasUrl(): string {
   try {
-    return (
+    const stored =
       localStorage.getItem(STORAGE_KEYS.GAS_URL) ||
       localStorage.getItem(STORAGE_KEYS.LEGACY_GAS_URL) ||
-      ''
-    );
+      '';
+    return stored.trim() || DEFAULT_DATASET.config.integrations.gasWebAppUrl;
   } catch {
-    return '';
+    return DEFAULT_DATASET.config.integrations.gasWebAppUrl;
   }
 }
 
@@ -210,7 +210,16 @@ export function loadCachedDataset(): HouseholdDataset {
         integrations: {
           ...DEFAULT_DATASET.config.integrations,
           ...(parsed.config?.integrations || {}),
-          gasWebAppUrl: savedGasUrl || parsed.config?.integrations?.gasWebAppUrl || '',
+          gasWebAppUrl:
+            savedGasUrl ||
+            parsed.config?.integrations?.gasWebAppUrl ||
+            DEFAULT_DATASET.config.integrations.gasWebAppUrl,
+          driveRootFolderId:
+            parsed.config?.integrations?.driveRootFolderId ||
+            DEFAULT_DATASET.config.integrations.driveRootFolderId,
+          driveVaultFolderId:
+            parsed.config?.integrations?.driveVaultFolderId ||
+            DEFAULT_DATASET.config.integrations.driveVaultFolderId,
           channels: {
             ...DEFAULT_DATASET.config.integrations.channels,
             ...(parsed.config?.integrations?.channels || {}),
